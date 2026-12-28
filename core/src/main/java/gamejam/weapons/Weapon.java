@@ -19,18 +19,22 @@ public abstract class Weapon {
     }
 
     public final void update(float deltaTime, double ownerX, double ownerY, Vector2 facing,
-                             Array<Enemy> enemies) {
-        advance(deltaTime, ownerX, ownerY);
+                             Array<Enemy> enemies, int level) {
+        advance(deltaTime, ownerX, ownerY, facing, enemies);
         untilAttack -= deltaTime;
         if (untilAttack <= 0f) {
-            untilAttack += attackInterval;
-            attack(ownerX, ownerY, facing, enemies);
+            untilAttack += attackInterval(level);
+            attack(ownerX, ownerY, facing, enemies, level);
         }
     }
 
-    protected abstract void advance(float deltaTime, double ownerX, double ownerY);
+    protected float attackInterval(int level) {
+        return attackInterval;
+    }
 
-    protected abstract void attack(double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies);
+    protected abstract void advance(float deltaTime, double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies);
+
+    protected abstract void attack(double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies, int level);
 
     protected final void hit(Enemy enemy) {
         enemy.takeDamage(damage);

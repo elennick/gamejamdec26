@@ -5,12 +5,15 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import gamejam.level.JsonLevel;
+import gamejam.level.Level;
 import gamejam.util.SpriteTextures;
 
 /** Coordinates the shared game lifecycle and frame rendering. */
 public class Main extends ApplicationAdapter {
     private final ScreenViewport viewport = new ScreenViewport();
     private SpriteBatch batch;
+    private Hud hud;
     private SpriteTextures sprites;
     private Player player;
     private World world;
@@ -18,9 +21,11 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void create() {
+        Level level = JsonLevel.loadFirst(Gdx.files.internal("levels.json"));
         batch = new SpriteBatch();
+        hud = new Hud();
         sprites = new SpriteTextures();
-        world = new World(sprites);
+        world = new World(sprites, level);
         player = world.createPlayer();
     }
 
@@ -47,12 +52,14 @@ public class Main extends ApplicationAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         world.draw(batch, player, width, height);
+        hud.draw(batch, width, height, world.elapsedSeconds(), player);
         batch.end();
     }
 
     @Override
     public void dispose() {
         batch.dispose();
+        hud.dispose();
         player.dispose();
         world.dispose();
         sprites.dispose();

@@ -14,38 +14,40 @@ import com.badlogic.gdx.physics.box2d.Box2D;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import gamejam.effects.EnemyDeath;
+import gamejam.effects.PickupShine;
 import gamejam.effects.WhiteFlash;
-import gamejam.enemy.Devil;
 import gamejam.enemy.Enemy;
-import gamejam.enemy.Ent;
-import gamejam.enemy.Spider;
-import gamejam.terrain.FruitCart;
-import gamejam.terrain.Tavern;
+import gamejam.enemy.EnemyType;
+import gamejam.level.Level;
+import gamejam.pickups.ExperiencePickup;
+import gamejam.pickups.WeaponPickup;
 import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
 import gamejam.util.WorldSprite;
+import gamejam.weapons.WeaponType;
 
 final class World implements Disposable {
     private static final int TILE_SIZE = 48;
-    private static final int STARTING_ENEMIES = 9;
     private static final float SPAWN_INSET = 32f;
-    private static final float SPAWN_DISTANCE_MULTIPLIER = 3f;
     private static final int PHYSICS_HZ = 60;
     private static final float PHYSICS_STEP = 1f / PHYSICS_HZ;
-    private static final int SPAWN_INTERVAL_STEPS = 5 * PHYSICS_HZ;
-    private static final int SPIDER_SPAWN_INTERVAL_STEPS = SPAWN_INTERVAL_STEPS / 2;
-    private static final int MAX_ENTS = 5;
     private static final float MIN_SPAWN_TRAVEL_SECONDS = 3.5f;
     private static final float MAX_SPAWN_TRAVEL_SECONDS = 4.5f;
-    private static final Color[] GRASS = {
-        Color.valueOf("507b40"), Color.valueOf("557e45"), Color.valueOf("59834a"),
-        Color.valueOf("4b753d"), Color.valueOf("61884e"), Color.valueOf("537841")
-    };
+    private static final float[] GROUND_SHADES = {0.96f, 1f, 1.05f, 0.91f, 1.12f, 0.97f};
+
+    private final Level level;
+    private final Color[] groundPalette = new Color[GROUND_SHADES.length];
+    private final int[] spawnIntervals;
+    private final int[] ticksUntilSpawn;
+    private final int levelTicks;
 
     private final Texture whitePixel;
     private final ShaderProgram hitFlashShader;
+    private final PickupShine pickupShine;
     private final SpriteTextures sprites;
-    private final Array<Enemy> enemies = new Array<>(STARTING_ENEMIES);
+    private final Array<Enemy> enemies = new Array<>();
+    private final Array<WeaponPickup> weaponPickups = new Array<>();
+    private final Array<ExperiencePickup> pickups = new Array<>();
     private final Array<EnemyDeath> deaths = new Array<>();
     private final Rectangle view = new Rectangle();
     private final Animation<TextureRegion> deathAnimation;
@@ -54,12 +56,27 @@ final class World implements Disposable {
     private final int terrainSeed;
     private final com.badlogic.gdx.physics.box2d.World physics;
     private float physicsTime;
-    private int stepsUntilSpawn = SPAWN_INTERVAL_STEPS;
-    private int stepsUntilSpiderSpawn = SPIDER_SPAWN_INTERVAL_STEPS;
+    private long elapsedLevelTicks;
 
-    World(SpriteTextures sprites) {
+    World(SpriteTextures sprites, Level level) {
+        this.level = level;
+        levelTicks = Math.round(level.durationSeconds() * PHYSICS_HZ);
+        spawnIntervals = new int[level.enemySpawns().size];
+        ticksUntilSpawn = new int[spawnIntervals.length];
+        for (int i = 0; i < spawnIntervals.length; i++) {
+            float seconds = level.enemySpawns().get(i).intervalSeconds;
+            spawnIntervals[i] = seconds > 0 ? Math.max(1, Math.round(seconds * PHYSICS_HZ)) : 0;
+            ticksUntilSpawn[i] = spawnIntervals[i];
+        }
+        Color groundColor = level.groundColor();
+        for (int i = 0; i < groundPalette.length; i++) {
+            float shade = GROUND_SHADES[i];
+            groundPalette[i] = new Color(groundColor.r * shade, groundColor.g * shade, groundColor.b * shade, 1f);
+        }
+
         this.sprites = sprites;
         hitFlashShader = WhiteFlash.createShader();
+        pickupShine = level.weaponPickups().size > 0 ? new PickupShine() : null;
         deathAnimation = EnemyDeath.loadAnimation(sprites);
         Box2D.init();
         physics = new com.badlogic.gdx.physics.box2d.World(new Vector2(), false);
@@ -70,57 +87,45 @@ final class World implements Disposable {
         pixel.dispose();
         terrainSeed = MathUtils.random.nextInt();
 
-        terrain.add(new FruitCart(sprites, physics, 0, 180));
-        terrain.add(new FruitCart(sprites, physics, 290, -140));
-        terrain.add(new FruitCart(sprites, physics, -375, 175));
-        terrain.add(new FruitCart(sprites, physics, 20, 540));
-        terrain.add(new FruitCart(sprites, physics, -460, -290));
-        terrain.add(new Tavern(sprites, physics, 240, 155));
-        terrain.add(new Tavern(sprites, physics, -230, -170));
-        terrain.add(new Tavern(sprites, physics, 40, -370));
-        terrain.add(new Tavern(sprites, physics, -240, 420));
-        terrain.add(new Tavern(sprites, physics, 490, 300));
+        for (Level.TerrainPlacement placement : level.terrain()) {
+            terrain.add(placement.type.create(sprites, physics, placement.x, placement.y));
+        }
+        for (Level.WeaponPlacement placement : level.weaponPickups()) {
+            weaponPickups.add(new WeaponPickup(placement.type, sprites, placement.x, placement.y));
+        }
     }
 
     Player createPlayer() {
-        return new Player(physics, sprites);
+        Player player = new Player(physics, sprites);
+        for (WeaponType type : level.startingWeapons()) {
+            player.equipWeapon(type);
+        }
+        return player;
     }
 
     void spawnStartingEnemies(double centerX, double centerY, float width, float height) {
-        float halfWidth = Math.max(0f, width / 2f - SPAWN_INSET) * SPAWN_DISTANCE_MULTIPLIER;
-        float halfHeight = Math.max(0f, height / 2f - SPAWN_INSET) * SPAWN_DISTANCE_MULTIPLIER;
-        double left = centerX - halfWidth;
-        double right = centerX + halfWidth;
-        double top = centerY + halfHeight;
-        double bottom = centerY - halfHeight;
-        double leftColumn = centerX - halfWidth * 0.55f;
-        double rightColumn = centerX + halfWidth * 0.55f;
-
-        spawnEnemy(Spider::new, leftColumn, top);
-        spawnEnemy(Spider::new, rightColumn, bottom);
-        spawnEnemy(Spider::new, left, centerY);
-
-        spawnEnemy(Devil::new, centerX, top);
-        spawnEnemy(Devil::new, leftColumn, bottom);
-        spawnEnemy(Devil::new, right, centerY + halfHeight * 0.45f);
-
-        spawnEnemy(Ent::new, rightColumn, top);
-        spawnEnemy(Ent::new, centerX, bottom);
-        spawnEnemy(Ent::new, right, centerY - halfHeight * 0.45f);
+        float halfWidth = Math.max(0f, width / 2f - SPAWN_INSET) * level.spawnDistanceMultiplier();
+        float halfHeight = Math.max(0f, height / 2f - SPAWN_INSET) * level.spawnDistanceMultiplier();
+        for (Level.EnemySpawn spawn : level.enemySpawns()) {
+            int count = Math.min(spawn.maxAlive, spawn.initialPositions.size);
+            for (int i = 0; i < count; i++) {
+                Vector2 offset = spawn.initialPositions.get(i);
+                double offsetX = offset.x * halfWidth;
+                double offsetY = offset.y * halfHeight;
+                double length = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+                spawnEnemy(spawn.type, centerX + offsetX, centerY + offsetY,
+                    length > 0 ? offsetX / length : 1, length > 0 ? offsetY / length : 0);
+            }
+        }
     }
 
-    private void spawnEnemy(EnemyFactory factory, double x, double y) {
-        double distance = Math.sqrt(x * x + y * y);
-        spawnEnemy(factory, x, y, distance > 0 ? x / distance : 1, distance > 0 ? y / distance : 0);
-    }
-
-    private void spawnEnemy(EnemyFactory factory, double x, double y, double dx, double dy) {
+    private void spawnEnemy(EnemyType type, double x, double y, double dx, double dy) {
         // Move blocked positions farther out along their spawn direction.
         while (hitsTerrain(x, y)) {
             x += dx * Enemy.HITBOX_SIZE;
             y += dy * Enemy.HITBOX_SIZE;
         }
-        enemies.add(factory.create(sprites, physics, x, y));
+        enemies.add(type.create(sprites, physics, x, y));
     }
 
     private boolean hitsTerrain(double x, double y) {
@@ -128,10 +133,6 @@ final class World implements Disposable {
             if (obstacle.overlaps(x, y, Enemy.HITBOX_SIZE + 2f)) return true;
         }
         return false;
-    }
-
-    private interface EnemyFactory {
-        Enemy create(SpriteTextures sprites, com.badlogic.gdx.physics.box2d.World physics, double x, double y);
     }
 
     void update(float deltaTime, Player player, float width, float height) {
@@ -144,41 +145,60 @@ final class World implements Disposable {
             }
             physics.step(PHYSICS_STEP, 8, 3);
             advanceDeaths();
+            collectWeapons(player);
             view.set((float) (player.getX() - width / 2f), (float) (player.getY() - height / 2f), width, height);
             player.updateWeapons(PHYSICS_STEP, enemies, terrain, view);
             removeDefeatedEnemies();
+            collectExperience(player);
+            applyContactDamage(player);
+            elapsedLevelTicks++;
             advanceSpawns(player);
             physicsTime -= PHYSICS_STEP;
         }
     }
 
-    private void advanceSpawns(Player player) {
-        if (--stepsUntilSpiderSpawn == 0) {
-            stepsUntilSpiderSpawn = SPIDER_SPAWN_INTERVAL_STEPS;
-            spawnAwayFromPlayer(Spider::new, Spider.WALK_SPEED, player);
-        }
-        if (--stepsUntilSpawn == 0) {
-            stepsUntilSpawn = SPAWN_INTERVAL_STEPS;
-            spawnAwayFromPlayer(Devil::new, Devil.WALK_SPEED, player);
-            if (countEnts() < MAX_ENTS) spawnAwayFromPlayer(Ent::new, Ent.WALK_SPEED, player);
+    long elapsedSeconds() {
+        return elapsedLevelTicks / PHYSICS_HZ;
+    }
+
+    private void applyContactDamage(Player player) {
+        if (player.getHealth() == 0) return;
+        double playerX = player.getX();
+        double playerY = player.getY();
+        for (Enemy enemy : enemies) {
+            int damage = enemy.contactDamageAt(playerX, playerY, Player.HITBOX_SIZE, elapsedLevelTicks, PHYSICS_HZ);
+            if (damage > 0) player.takeDamage(damage);
         }
     }
 
-    private int countEnts() {
+    private void advanceSpawns(Player player) {
+        if (elapsedLevelTicks >= levelTicks) return;
+
+        for (int i = 0; i < spawnIntervals.length; i++) {
+            if (spawnIntervals[i] == 0 || --ticksUntilSpawn[i] != 0) continue;
+            ticksUntilSpawn[i] = spawnIntervals[i];
+            Level.EnemySpawn spawn = level.enemySpawns().get(i);
+            if (spawn.maxAlive == Integer.MAX_VALUE || countEnemies(spawn.type) < spawn.maxAlive) {
+                spawnAwayFromPlayer(spawn.type, player);
+            }
+        }
+    }
+
+    private int countEnemies(EnemyType type) {
         int count = 0;
         for (Enemy enemy : enemies) {
-            if (enemy instanceof Ent) count++;
+            if (type.matches(enemy)) count++;
         }
         return count;
     }
 
-    private void spawnAwayFromPlayer(EnemyFactory factory, float speed, Player player) {
+    private void spawnAwayFromPlayer(EnemyType type, Player player) {
         float angle = MathUtils.random(MathUtils.PI2);
         double dx = Math.cos(angle);
         double dy = Math.sin(angle);
-        float distance = SPAWN_DISTANCE_MULTIPLIER * speed
+        float distance = level.spawnDistanceMultiplier() * type.speed
             * MathUtils.random(MIN_SPAWN_TRAVEL_SECONDS, MAX_SPAWN_TRAVEL_SECONDS);
-        spawnEnemy(factory, player.getX() + dx * distance, player.getY() + dy * distance, dx, dy);
+        spawnEnemy(type, player.getX() + dx * distance, player.getY() + dy * distance, dx, dy);
     }
 
     private void advanceDeaths() {
@@ -191,9 +211,34 @@ final class World implements Disposable {
         for (int i = enemies.size - 1; i >= 0; i--) {
             Enemy enemy = enemies.get(i);
             if (!enemy.isDead()) continue;
-            deaths.add(new EnemyDeath(deathAnimation, enemy.getX(), enemy.getY()));
+            double x = enemy.getX();
+            double y = enemy.getY();
+            deaths.add(new EnemyDeath(deathAnimation, x, y));
+            pickups.add(new ExperiencePickup(enemy.experienceDrop(), x, y));
             enemy.destroy();
             enemies.removeIndex(i);
+        }
+    }
+
+    private void collectWeapons(Player player) {
+        for (int i = weaponPickups.size - 1; i >= 0; i--) {
+            WeaponPickup pickup = weaponPickups.get(i);
+            if (pickup.overlaps(player.getX(), player.getY(), Player.HITBOX_SIZE)) {
+                player.equipWeapon(pickup.type());
+                weaponPickups.removeIndex(i);
+            }
+        }
+    }
+
+    private void collectExperience(Player player) {
+        double x = player.getX();
+        double y = player.getY();
+        for (int i = pickups.size - 1; i >= 0; i--) {
+            ExperiencePickup pickup = pickups.get(i);
+            if (pickup.pullToward(x, y, Player.HITBOX_SIZE, PHYSICS_STEP)) {
+                player.gainExperience(pickup.experience());
+                pickups.removeIndex(i);
+            }
         }
     }
 
@@ -201,6 +246,13 @@ final class World implements Disposable {
         double left = player.getX() - width / 2f;
         double bottom = player.getY() - height / 2f;
         drawGround(batch, left, bottom, width, height);
+        for (ExperiencePickup pickup : pickups) {
+            pickup.draw(batch, whitePixel, left, bottom);
+        }
+        float elapsed = elapsedLevelTicks / (float) PHYSICS_HZ;
+        for (WeaponPickup pickup : weaponPickups) {
+            pickup.draw(batch, whitePixel, pickupShine, left, bottom, elapsed);
+        }
         drawScene(batch, player, left, bottom);
         player.drawWeapons(batch, left, bottom);
         for (EnemyDeath death : deaths) {
@@ -237,7 +289,7 @@ final class World implements Disposable {
                 hash ^= hash >>> 16;
                 hash *= 0x7feb352d;
                 hash ^= hash >>> 15;
-                batch.setColor(GRASS[(hash & Integer.MAX_VALUE) % GRASS.length]);
+                batch.setColor(groundPalette[(hash & Integer.MAX_VALUE) % groundPalette.length]);
                 batch.draw(whitePixel, x, startY, TILE_SIZE, TILE_SIZE);
             }
         }
@@ -248,5 +300,6 @@ final class World implements Disposable {
         physics.dispose();
         whitePixel.dispose();
         hitFlashShader.dispose();
+        if (pickupShine != null) pickupShine.dispose();
     }
 }

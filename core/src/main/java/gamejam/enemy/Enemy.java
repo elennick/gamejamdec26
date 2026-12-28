@@ -13,6 +13,7 @@ import com.badlogic.gdx.physics.box2d.World;
 import gamejam.util.SpriteTextures;
 import gamejam.util.WorldSprite;
 import gamejam.physics.Collision;
+import gamejam.pickups.ExperiencePickup.Reward;
 
 import static gamejam.physics.Collision.PIXELS_PER_METER;
 
@@ -34,12 +35,17 @@ public abstract class Enemy implements WorldSprite {
     private Texture sprite;
     private final Body body;
     private final float walkSpeed;
+    private final int contactDamage;
+    private final Reward experienceDrop;
     private int health;
+    private long nextContactDamageTick;
     private float hitFlashAge = HIT_FLASH_DURATION;
 
-    protected Enemy(World physics, double x, double y, float walkSpeed, int health) {
+    protected Enemy(World physics, double x, double y, float walkSpeed, int health, int contactDamage, Reward experienceDrop) {
         this.walkSpeed = walkSpeed;
         this.health = health;
+        this.contactDamage = contactDamage;
+        this.experienceDrop = experienceDrop;
         this.physics = physics;
 
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, x, y,
@@ -73,6 +79,16 @@ public abstract class Enemy implements WorldSprite {
         return Intersector.overlapConvexPolygons(attack, hitbox);
     }
 
+    public final int contactDamageAt(double targetX, double targetY, float targetHitboxSize,
+                                     long tick, int ticksPerSecond) {
+        if (tick < nextContactDamageTick) return 0;
+        float reach = (HITBOX_SIZE + targetHitboxSize) / 2f;
+        if (Math.abs(getX() - targetX) > reach || Math.abs(getY() - targetY) > reach) return 0;
+
+        nextContactDamageTick = tick + ticksPerSecond;
+        return contactDamage;
+    }
+
     public final void takeDamage(int damage) {
         health = Math.max(0, health - damage);
         hitFlashAge = damage > 0 && health > 0 ? 0f : HIT_FLASH_DURATION;
@@ -88,6 +104,10 @@ public abstract class Enemy implements WorldSprite {
 
     public final boolean isDead() {
         return health == 0;
+    }
+
+    public final Reward experienceDrop() {
+        return experienceDrop;
     }
 
     public final void destroy() {

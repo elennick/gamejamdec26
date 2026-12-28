@@ -18,6 +18,20 @@ Upload `html/build/gamejam-web.zip` as a playable HTML game on itch.io.
 The ZIP contains `index.html` at its root. Set the embed dimensions on itch.io
 to choose the initial play area.
 
+## Levels
+
+Edit `assets/levels.json` to configure levels. The game starts with the first
+entry in the `levels` array. The level timer controls how long new enemies spawn.
+The ground uses lighter and darker shades of `groundColor` (a hex RGB color).
+
+Each enemy type can specify `spawnIntervalSeconds`, a `maxAlive` cap, and
+`initialPositions` as fractions of the starting viewport's half-width and
+half-height. Positive Y is up. `spawnDistanceMultiplier` scales initial and
+recurring spawn distances. Terrain entries use world coordinates in pixels.
+Use `startingWeapons` to list equipped weapon types and `weaponPickups` to
+place weapon types at world coordinates. The current weapon types are
+`slashing_sword` and `spin_knife`.
+
 ## IntelliJ IDEA
 
 Open this directory as a Gradle project. Use the included Gradle wrapper.

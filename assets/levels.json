@@ -1,0 +1,43 @@
+{
+  "levels": [
+    {
+      "durationSeconds": 180,
+      "groundColor": "#557e45",
+      "spawnDistanceMultiplier": 3,
+      "startingWeapons": ["slashing_sword"],
+      "weaponPickups": [
+        {"type": "spin_knife", "x": 0, "y": 105}
+      ],
+      "enemies": [
+        {
+          "type": "spider",
+          "spawnIntervalSeconds": 2.5,
+          "initialPositions": [[-0.55, 1], [0.55, -1], [-1, 0]]
+        },
+        {
+          "type": "devil",
+          "spawnIntervalSeconds": 5,
+          "initialPositions": [[0, 1], [-0.55, -1], [1, 0.45]]
+        },
+        {
+          "type": "ent",
+          "spawnIntervalSeconds": 5,
+          "maxAlive": 5,
+          "initialPositions": [[0.55, 1], [0, -1], [1, -0.45]]
+        }
+      ],
+      "terrain": [
+        {"type": "fruit_cart", "x": 0, "y": 180},
+        {"type": "fruit_cart", "x": 290, "y": -140},
+        {"type": "fruit_cart", "x": -375, "y": 175},
+        {"type": "fruit_cart", "x": 20, "y": 540},
+        {"type": "fruit_cart", "x": -460, "y": -290},
+        {"type": "tavern", "x": 240, "y": 155},
+        {"type": "tavern", "x": -230, "y": -170},
+        {"type": "tavern", "x": 40, "y": -370},
+        {"type": "tavern", "x": -240, "y": 420},
+        {"type": "tavern", "x": 490, "y": 300}
+      ]
+    }
+  ]
+}

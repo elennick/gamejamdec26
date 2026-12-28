@@ -1,7 +1,6 @@
 package gamejam.weapons;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -12,9 +11,10 @@ import gamejam.terrain.Terrain;
 final class KnifeProjectile {
     private static final float SIZE = 32f;
     private static final float SPEED = 420f;
+    private static final float SPIN_DEGREES_PER_SECOND = 1125f;
     private static final float HITBOX_HALF_SIZE = 8f;
 
-    private final Animation<TextureRegion> spin;
+    private final TextureRegion blade;
     private final double velocityX;
     private final double velocityY;
     private double x;
@@ -23,8 +23,8 @@ final class KnifeProjectile {
     private double previousY;
     private float age;
 
-    KnifeProjectile(Animation<TextureRegion> spin, double x, double y, double directionX, double directionY) {
-        this.spin = spin;
+    KnifeProjectile(TextureRegion blade, double x, double y, double directionX, double directionY) {
+        this.blade = blade;
         this.x = previousX = x;
         this.y = previousY = y;
         velocityX = directionX * SPEED;
@@ -51,14 +51,15 @@ final class KnifeProjectile {
     boolean visibleAt(Rectangle view, double time) {
         double centerX = previousX + (x - previousX) * time;
         double centerY = previousY + (y - previousY) * time;
-        float halfSize = SIZE / 2f;
+        float halfSize = SIZE * 0.70710677f;
         return centerX + halfSize > view.x && centerX - halfSize < view.x + view.width
             && centerY + halfSize > view.y && centerY - halfSize < view.y + view.height;
     }
 
     void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
         batch.setColor(Color.WHITE);
-        batch.draw(spin.getKeyFrame(age, true), (float) (x - viewLeft) - SIZE / 2f,
-            (float) (y - viewBottom) - SIZE / 2f, SIZE, SIZE);
+        float halfSize = SIZE / 2f;
+        batch.draw(blade, (float) (x - viewLeft) - halfSize, (float) (y - viewBottom) - halfSize,
+            halfSize, halfSize, SIZE, SIZE, 1f, 1f, age * SPIN_DEGREES_PER_SECOND);
     }
 }

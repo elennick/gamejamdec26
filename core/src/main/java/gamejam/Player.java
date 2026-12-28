@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
@@ -17,26 +18,31 @@ import gamejam.physics.Collision;
 import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
 import gamejam.util.WorldSprite;
-import gamejam.weapons.SlashingSword;
-import gamejam.weapons.SpinKnife;
 import gamejam.weapons.Weapon;
+import gamejam.weapons.WeaponType;
 
 import static gamejam.physics.Collision.PIXELS_PER_METER;
 
 final class Player implements Disposable, WorldSprite {
     private static final int SIZE = 64;
-    private static final float HITBOX_SIZE = 44f;
+    static final int MAX_HEALTH = 100;
+    static final int EXPERIENCE_PER_LEVEL = 50;
+    static final int MAX_LEVEL = 5;
+    static final float HITBOX_SIZE = 44f;
     private static final float WALK_SPEED = 180f;
 
     private final Vector2 direction = new Vector2();
     private final Vector2 facing = new Vector2(1, 0);
-    private final Weapon[] weapons;
+    private final Array<EquippedWeapon> weapons = new Array<>();
+    private final SpriteTextures sprites;
     private final Texture sprite;
     private final Body body;
     private boolean facingLeft;
+    private int health = MAX_HEALTH;
+    private int experience;
 
     Player(World physics, SpriteTextures sprites) {
-        weapons = new Weapon[] {new SpinKnife(sprites), new SlashingSword(sprites)};
+        this.sprites = sprites;
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, 0, 0,
             HITBOX_SIZE, HITBOX_SIZE, Collision.PLAYER, Collision.TERRAIN);
         sprite = new Texture("knight.png");
@@ -69,17 +75,52 @@ final class Player implements Disposable, WorldSprite {
         body.setLinearVelocity(direction);
     }
 
+    void equipWeapon(WeaponType type) {
+        for (EquippedWeapon equipped : weapons) {
+            if (equipped.type == type) return;
+        }
+        weapons.add(new EquippedWeapon(type, type.create(sprites), type.icon(sprites)));
+    }
+
+    int equippedWeaponCount() {
+        return weapons.size;
+    }
+
+    TextureRegion equippedWeaponIcon(int index) {
+        return weapons.get(index).icon;
+    }
+
     void updateWeapons(float deltaTime, Array<Enemy> enemies, Array<Terrain> terrain, Rectangle view) {
-        for (Weapon weapon : weapons) {
-            weapon.update(deltaTime, getX(), getY(), facing, enemies);
-            weapon.applyHits(enemies, terrain, view);
+        for (EquippedWeapon equipped : weapons) {
+            equipped.weapon.update(deltaTime, getX(), getY(), facing, enemies, getLevel());
+            equipped.weapon.applyHits(enemies, terrain, view);
         }
     }
 
     void drawWeapons(SpriteBatch batch, double viewLeft, double viewBottom) {
-        for (Weapon weapon : weapons) {
-            weapon.draw(batch, viewLeft, viewBottom);
+        for (EquippedWeapon equipped : weapons) {
+            equipped.weapon.draw(batch, viewLeft, viewBottom);
         }
+    }
+
+    void gainExperience(int amount) {
+        experience = Math.min((MAX_LEVEL - 1) * EXPERIENCE_PER_LEVEL, experience + amount);
+    }
+
+    int getLevel() {
+        return 1 + experience / EXPERIENCE_PER_LEVEL;
+    }
+
+    int experienceTowardNextLevel() {
+        return getLevel() == MAX_LEVEL ? EXPERIENCE_PER_LEVEL : experience % EXPERIENCE_PER_LEVEL;
+    }
+
+    int getHealth() {
+        return health;
+    }
+
+    void takeDamage(int damage) {
+        health = Math.max(0, health - damage);
     }
 
     double getX() {
@@ -106,5 +147,17 @@ final class Player implements Disposable, WorldSprite {
     @Override
     public void dispose() {
         sprite.dispose();
+    }
+
+    private static final class EquippedWeapon {
+        private final WeaponType type;
+        private final Weapon weapon;
+        private final TextureRegion icon;
+
+        EquippedWeapon(WeaponType type, Weapon weapon, TextureRegion icon) {
+            this.type = type;
+            this.weapon = weapon;
+            this.icon = icon;
+        }
     }
 }
