@@ -1,4 +1,4 @@
-package gamejam;
+package gamejam.enemy;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -6,41 +6,37 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
-import com.badlogic.gdx.physics.box2d.FixtureDef;
-import com.badlogic.gdx.physics.box2d.PolygonShape;
+import com.badlogic.gdx.physics.box2d.World;
 
-abstract class Enemy {
+import gamejam.util.SpriteTextures;
+import gamejam.util.WorldSprite;
+import gamejam.physics.Collision;
+
+import static gamejam.physics.Collision.PIXELS_PER_METER;
+
+public abstract class Enemy implements WorldSprite {
     private static final float SIZE = 48f;
-    private static final float HITBOX_SIZE = 36f;
-    private static final float PIXELS_PER_METER = 32f;
+    public static final float HITBOX_SIZE = 36f;
     private static final float STOP_DISTANCE = 24f;
 
-    private final Texture sprite;
+    private Texture sprite;
     private final Body body;
     private final float walkSpeed;
 
-    Enemy(Texture sprite, com.badlogic.gdx.physics.box2d.World physics, double x, double y, float walkSpeed) {
-        this.sprite = sprite;
+    protected Enemy(World physics, double x, double y, float walkSpeed) {
         this.walkSpeed = walkSpeed;
 
-        BodyDef definition = new BodyDef();
-        definition.type = BodyDef.BodyType.DynamicBody;
-        definition.position.set((float) (x / PIXELS_PER_METER), (float) (y / PIXELS_PER_METER));
-        definition.fixedRotation = true;
-        body = physics.createBody(definition);
-
-        PolygonShape box = new PolygonShape();
-        float halfSize = HITBOX_SIZE / (2f * PIXELS_PER_METER);
-        box.setAsBox(halfSize, halfSize);
-        FixtureDef fixture = new FixtureDef();
-        fixture.shape = box;
-        fixture.density = 1f;
-        fixture.friction = 0f;
-        body.createFixture(fixture);
-        box.dispose();
+        body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, x, y,
+            HITBOX_SIZE, HITBOX_SIZE, Collision.ENEMY, (short) (Collision.ENEMY | Collision.TERRAIN));
     }
 
-    void steer(float timeStep, double targetX, double targetY) {
+    protected abstract String getSpriteFile();
+
+    protected final void loadSprite(SpriteTextures sprites) {
+        sprite = sprites.get(getSpriteFile());
+    }
+
+    public final void steer(float timeStep, double targetX, double targetY) {
         Vector2 position = body.getPosition();
         double dx = targetX / PIXELS_PER_METER - position.x;
         double dy = targetY / PIXELS_PER_METER - position.y;
@@ -55,11 +51,13 @@ abstract class Enemy {
         body.setLinearVelocity((float) (dx / distance * speed), (float) (dy / distance * speed));
     }
 
-    double getFeetY() {
+    @Override
+    public final double getFeetY() {
         return body.getPosition().y * (double) PIXELS_PER_METER - SIZE / 2f;
     }
 
-    void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
+    @Override
+    public final void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
         batch.setColor(Color.WHITE);
         double x = body.getPosition().x * (double) PIXELS_PER_METER;
         batch.draw(sprite, (float) (x - viewLeft) - SIZE / 2f,

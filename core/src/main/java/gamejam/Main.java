@@ -5,11 +5,13 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import gamejam.util.SpriteTextures;
 
 /** Coordinates the shared game lifecycle and frame rendering. */
 public class Main extends ApplicationAdapter {
     private final ScreenViewport viewport = new ScreenViewport();
     private SpriteBatch batch;
+    private SpriteTextures sprites;
     private Player player;
     private World world;
     private boolean started;
@@ -17,8 +19,9 @@ public class Main extends ApplicationAdapter {
     @Override
     public void create() {
         batch = new SpriteBatch();
-        player = new Player();
-        world = new World();
+        sprites = new SpriteTextures();
+        world = new World(sprites);
+        player = world.createPlayer();
     }
 
     @Override
@@ -37,7 +40,7 @@ public class Main extends ApplicationAdapter {
         }
 
         float deltaTime = Gdx.graphics.getDeltaTime();
-        player.update(deltaTime, width, height);
+        player.updateInput(width, height);
         world.update(Math.min(deltaTime, 0.05f), player);
 
         ScreenUtils.clear(0, 0, 0, 1);
@@ -52,5 +55,6 @@ public class Main extends ApplicationAdapter {
         batch.dispose();
         player.dispose();
         world.dispose();
+        sprites.dispose();
     }
 }
