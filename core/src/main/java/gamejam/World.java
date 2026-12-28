@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Box2D;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
+import gamejam.audio.GameAudio;
 import gamejam.effects.EnemyDeath;
 import gamejam.effects.PickupShine;
 import gamejam.effects.WhiteFlash;
@@ -45,6 +46,7 @@ final class World implements Disposable {
     private final ShaderProgram hitFlashShader;
     private final PickupShine pickupShine;
     private final SpriteTextures sprites;
+    private final GameAudio audio;
     private final Array<Enemy> enemies = new Array<>();
     private final Array<WeaponPickup> weaponPickups = new Array<>();
     private final Array<ExperiencePickup> pickups = new Array<>();
@@ -58,7 +60,8 @@ final class World implements Disposable {
     private float physicsTime;
     private long elapsedLevelTicks;
 
-    World(SpriteTextures sprites, Level level) {
+    World(SpriteTextures sprites, Level level, GameAudio audio) {
+        this.audio = audio;
         this.level = level;
         levelTicks = Math.round(level.durationSeconds() * PHYSICS_HZ);
         spawnIntervals = new int[level.enemySpawns().size];
@@ -96,7 +99,7 @@ final class World implements Disposable {
     }
 
     Player createPlayer() {
-        Player player = new Player(physics, sprites);
+        Player player = new Player(physics, sprites, audio);
         for (WeaponType type : level.startingWeapons()) {
             player.equipWeapon(type);
         }
@@ -121,16 +124,16 @@ final class World implements Disposable {
 
     private void spawnEnemy(EnemyType type, double x, double y, double dx, double dy) {
         // Move blocked positions farther out along their spawn direction.
-        while (hitsTerrain(x, y)) {
-            x += dx * Enemy.HITBOX_SIZE;
-            y += dy * Enemy.HITBOX_SIZE;
+        while (hitsTerrain(x, y, type.hitboxSize)) {
+            x += dx * type.hitboxSize;
+            y += dy * type.hitboxSize;
         }
         enemies.add(type.create(sprites, physics, x, y));
     }
 
-    private boolean hitsTerrain(double x, double y) {
+    private boolean hitsTerrain(double x, double y, float hitboxSize) {
         for (Terrain obstacle : terrain) {
-            if (obstacle.overlaps(x, y, Enemy.HITBOX_SIZE + 2f)) return true;
+            if (obstacle.overlaps(x, y, hitboxSize + 2f)) return true;
         }
         return false;
     }
@@ -226,6 +229,7 @@ final class World implements Disposable {
             if (pickup.overlaps(player.getX(), player.getY(), Player.HITBOX_SIZE)) {
                 player.equipWeapon(pickup.type());
                 weaponPickups.removeIndex(i);
+                audio.play(GameAudio.Cue.LEVEL_UP);
             }
         }
     }

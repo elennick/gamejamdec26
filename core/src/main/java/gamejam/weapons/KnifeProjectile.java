@@ -40,7 +40,7 @@ final class KnifeProjectile {
     }
 
     double hitTime(Enemy enemy) {
-        double halfSize = Enemy.HITBOX_SIZE / 2f + HITBOX_HALF_SIZE;
+        double halfSize = enemy.hitboxSize() / 2f + HITBOX_HALF_SIZE;
         return Collision.boxHitTime(previousX, previousY, x, y, enemy.getX(), enemy.getY(), halfSize, halfSize);
     }
 

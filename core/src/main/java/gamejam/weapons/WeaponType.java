@@ -2,6 +2,7 @@ package gamejam.weapons;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import gamejam.audio.GameAudio;
 import gamejam.util.SpriteTextures;
 
 public enum WeaponType {
@@ -18,8 +19,8 @@ public enum WeaponType {
         this.factory = factory;
     }
 
-    public Weapon create(SpriteTextures sprites) {
-        return factory.create(sprites);
+    public Weapon create(SpriteTextures sprites, GameAudio audio) {
+        return factory.create(sprites, audio);
     }
 
     public TextureRegion icon(SpriteTextures sprites) {
@@ -28,6 +29,6 @@ public enum WeaponType {
     }
 
     private interface Factory {
-        Weapon create(SpriteTextures sprites);
+        Weapon create(SpriteTextures sprites, GameAudio audio);
     }
 }

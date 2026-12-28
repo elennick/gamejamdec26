@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ObjectSet;
+import gamejam.audio.GameAudio;
 import gamejam.enemy.Enemy;
 import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
@@ -29,8 +30,8 @@ public final class SlashingSword extends Weapon {
     private final Animation<TextureRegion> animation;
     private final Array<Slash> slashes = new Array<>();
 
-    public SlashingSword(SpriteTextures sprites) {
-        super(ATTACK_INTERVAL, DAMAGE);
+    public SlashingSword(SpriteTextures sprites, GameAudio audio) {
+        super(ATTACK_INTERVAL, DAMAGE, audio);
         animation = sprites.animation("slash-spritesheet.png", FRAME_COUNT, SLASH_DURATION / FRAME_COUNT);
     }
 
@@ -38,7 +39,9 @@ public final class SlashingSword extends Weapon {
     protected void advance(float deltaTime, double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies) {
         for (int i = slashes.size - 1; i >= 0; i--) {
             Slash slash = slashes.get(i);
+            boolean waiting = slash.age < 0f;
             slash.age += deltaTime;
+            if (waiting && slash.age >= 0f) play(GameAudio.Cue.SWORD_SWING);
             if (slash.age >= SLASH_DURATION) {
                 slashes.removeIndex(i);
             } else if (slash.age >= 0f) {
@@ -49,6 +52,7 @@ public final class SlashingSword extends Weapon {
 
     @Override
     protected void attack(double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies, int level) {
+        play(GameAudio.Cue.SWORD_SWING);
         float scale = 1f + (level - 1) * SIZE_PER_LEVEL;
         int slashCount = (level + 1) / 2;
         for (int index = 0; index < slashCount; index++) {

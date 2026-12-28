@@ -18,10 +18,10 @@ import gamejam.pickups.ExperiencePickup.Reward;
 import static gamejam.physics.Collision.PIXELS_PER_METER;
 
 public abstract class Enemy implements WorldSprite {
-    private static final float SIZE = 48f;
-    public static final float HITBOX_SIZE = 36f;
+    private static final float BASE_SIZE = 48f;
+    static final float BASE_HITBOX_SIZE = 36f;
     private static final float STOP_DISTANCE = 24f;
-    private static final float HIT_HALF_SIZE = HITBOX_SIZE / 2f;
+    private static final float HIT_HALF_SIZE = BASE_HITBOX_SIZE / 2f;
     private static final float HIT_FLASH_DURATION = 0.2f;
     private static final float HIT_FLASH_INTERVAL = 0.02f;
 
@@ -34,6 +34,8 @@ public abstract class Enemy implements WorldSprite {
     private final World physics;
     private Texture sprite;
     private final Body body;
+    private final float drawSize;
+    private final float hitboxSize;
     private final float walkSpeed;
     private final int contactDamage;
     private final Reward experienceDrop;
@@ -41,7 +43,10 @@ public abstract class Enemy implements WorldSprite {
     private long nextContactDamageTick;
     private float hitFlashAge = HIT_FLASH_DURATION;
 
-    protected Enemy(World physics, double x, double y, float walkSpeed, int health, int contactDamage, Reward experienceDrop) {
+    protected Enemy(World physics, double x, double y, float walkSpeed, int health, int contactDamage, float scale, Reward experienceDrop) {
+        drawSize = BASE_SIZE * scale;
+        hitboxSize = BASE_HITBOX_SIZE * scale;
+        hitbox.setScale(scale, scale);
         this.walkSpeed = walkSpeed;
         this.health = health;
         this.contactDamage = contactDamage;
@@ -49,7 +54,7 @@ public abstract class Enemy implements WorldSprite {
         this.physics = physics;
 
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, x, y,
-            HITBOX_SIZE, HITBOX_SIZE, Collision.ENEMY, (short) (Collision.ENEMY | Collision.TERRAIN));
+            hitboxSize, hitboxSize, Collision.ENEMY, (short) (Collision.ENEMY | Collision.TERRAIN));
     }
 
     protected abstract String getSpriteFile();
@@ -63,7 +68,8 @@ public abstract class Enemy implements WorldSprite {
         double dx = targetX / PIXELS_PER_METER - position.x;
         double dy = targetY / PIXELS_PER_METER - position.y;
         double distance = Math.sqrt(dx * dx + dy * dy);
-        double remaining = distance - STOP_DISTANCE / PIXELS_PER_METER;
+        float stopDistance = STOP_DISTANCE + (hitboxSize - BASE_HITBOX_SIZE) / 2f;
+        double remaining = distance - stopDistance / PIXELS_PER_METER;
         if (remaining <= 0) {
             body.setLinearVelocity(0f, 0f);
             return;
@@ -82,7 +88,7 @@ public abstract class Enemy implements WorldSprite {
     public final int contactDamageAt(double targetX, double targetY, float targetHitboxSize,
                                      long tick, int ticksPerSecond) {
         if (tick < nextContactDamageTick) return 0;
-        float reach = (HITBOX_SIZE + targetHitboxSize) / 2f;
+        float reach = (hitboxSize + targetHitboxSize) / 2f;
         if (Math.abs(getX() - targetX) > reach || Math.abs(getY() - targetY) > reach) return 0;
 
         nextContactDamageTick = tick + ticksPerSecond;
@@ -114,6 +120,10 @@ public abstract class Enemy implements WorldSprite {
         physics.destroyBody(body);
     }
 
+    public final float hitboxSize() {
+        return hitboxSize;
+    }
+
     public final double getX() {
         return body.getPosition().x * (double) PIXELS_PER_METER;
     }
@@ -124,13 +134,13 @@ public abstract class Enemy implements WorldSprite {
 
     @Override
     public final double getFeetY() {
-        return getY() - SIZE / 2f;
+        return getY() - drawSize / 2f;
     }
 
     @Override
     public final void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
         batch.setColor(Color.WHITE);
-        batch.draw(sprite, (float) (getX() - viewLeft) - SIZE / 2f,
-            (float) (getFeetY() - viewBottom), SIZE, SIZE);
+        batch.draw(sprite, (float) (getX() - viewLeft) - drawSize / 2f,
+            (float) (getFeetY() - viewBottom), drawSize, drawSize);
     }
 }

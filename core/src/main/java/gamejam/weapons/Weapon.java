@@ -4,15 +4,18 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import gamejam.audio.GameAudio;
 import gamejam.enemy.Enemy;
 import gamejam.terrain.Terrain;
 
 public abstract class Weapon {
     private final float attackInterval;
     private final int damage;
+    private final GameAudio audio;
     private float untilAttack;
 
-    protected Weapon(float attackInterval, int damage) {
+    protected Weapon(float attackInterval, int damage, GameAudio audio) {
+        this.audio = audio;
         this.damage = damage;
         this.attackInterval = attackInterval;
         untilAttack = attackInterval;
@@ -38,6 +41,11 @@ public abstract class Weapon {
 
     protected final void hit(Enemy enemy) {
         enemy.takeDamage(damage);
+        play(GameAudio.Cue.MONSTER_DAMAGE);
+    }
+
+    protected final void play(GameAudio.Cue cue) {
+        audio.play(cue);
     }
 
     public abstract void applyHits(Array<Enemy> enemies, Array<Terrain> terrain, Rectangle view);

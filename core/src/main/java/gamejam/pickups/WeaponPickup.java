@@ -10,7 +10,7 @@ import gamejam.util.SpriteTextures;
 import gamejam.weapons.WeaponType;
 
 public final class WeaponPickup {
-    public static final float ICON_SIZE = 20f;
+    private static final float GROUND_ICON_SIZE = 40f;
     private static final float SHINE_PERIOD = 2.4f;
     private static final float SHINE_DURATION = 0.55f;
     private static final float PULSE_PERIOD = 1.2f;
@@ -33,7 +33,7 @@ public final class WeaponPickup {
     }
 
     public boolean overlaps(double playerX, double playerY, float playerHitboxSize) {
-        float reach = (playerHitboxSize + ICON_SIZE) / 2f;
+        float reach = (playerHitboxSize + GROUND_ICON_SIZE) / 2f;
         return Math.abs(playerX - x) <= reach && Math.abs(playerY - y) <= reach;
     }
 
@@ -41,12 +41,12 @@ public final class WeaponPickup {
                      double viewLeft, double viewBottom, float elapsed) {
         float centerX = (float) (x - viewLeft);
         float centerY = (float) (y - viewBottom);
-        float halfSize = ICON_SIZE / 2f;
+        float halfSize = GROUND_ICON_SIZE / 2f;
         float iconX = centerX - halfSize;
         float iconY = centerY - halfSize;
 
         batch.setColor(BACKGROUND);
-        batch.draw(pixel, iconX, iconY, ICON_SIZE, ICON_SIZE);
+        batch.draw(pixel, iconX, iconY, GROUND_ICON_SIZE, GROUND_ICON_SIZE);
         drawPulse(batch, pixel, centerX, centerY, elapsed);
         batch.setColor(Color.WHITE);
 
@@ -54,16 +54,16 @@ public final class WeaponPickup {
         if (phase < SHINE_DURATION) {
             ShaderProgram previousShader = batch.getShader();
             shine.begin(batch, icon, phase / SHINE_DURATION);
-            batch.draw(icon, iconX, iconY, ICON_SIZE, ICON_SIZE);
+            batch.draw(icon, iconX, iconY, GROUND_ICON_SIZE, GROUND_ICON_SIZE);
             batch.setShader(previousShader);
         } else {
-            batch.draw(icon, iconX, iconY, ICON_SIZE, ICON_SIZE);
+            batch.draw(icon, iconX, iconY, GROUND_ICON_SIZE, GROUND_ICON_SIZE);
         }
     }
 
     private static void drawPulse(SpriteBatch batch, Texture pixel, float x, float y, float elapsed) {
         float progress = (elapsed % PULSE_PERIOD) / PULSE_PERIOD;
-        float radius = ICON_SIZE / 2f + 3f + 8f * progress;
+        float radius = GROUND_ICON_SIZE / 2f + 3f + 8f * progress;
         float length = 4f - 2f * progress;
         batch.setColor(1f, 1f, 1f, 0.85f * (1f - progress));
         batch.draw(pixel, x + radius, y - 0.5f, length, 1f);

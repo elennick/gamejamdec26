@@ -13,6 +13,7 @@ import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.World;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
+import gamejam.audio.GameAudio;
 import gamejam.enemy.Enemy;
 import gamejam.physics.Collision;
 import gamejam.terrain.Terrain;
@@ -27,21 +28,23 @@ final class Player implements Disposable, WorldSprite {
     private static final int SIZE = 64;
     static final int MAX_HEALTH = 100;
     static final int EXPERIENCE_PER_LEVEL = 50;
-    static final int MAX_LEVEL = 5;
+    static final int MAX_LEVEL = 10;
     static final float HITBOX_SIZE = 44f;
-    private static final float WALK_SPEED = 180f;
+    private static final float WALK_SPEED = 185f;
 
     private final Vector2 direction = new Vector2();
     private final Vector2 facing = new Vector2(1, 0);
     private final Array<EquippedWeapon> weapons = new Array<>();
     private final SpriteTextures sprites;
+    private final GameAudio audio;
     private final Texture sprite;
     private final Body body;
     private boolean facingLeft;
     private int health = MAX_HEALTH;
     private int experience;
 
-    Player(World physics, SpriteTextures sprites) {
+    Player(World physics, SpriteTextures sprites, GameAudio audio) {
+        this.audio = audio;
         this.sprites = sprites;
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, 0, 0,
             HITBOX_SIZE, HITBOX_SIZE, Collision.PLAYER, Collision.TERRAIN);
@@ -79,7 +82,7 @@ final class Player implements Disposable, WorldSprite {
         for (EquippedWeapon equipped : weapons) {
             if (equipped.type == type) return;
         }
-        weapons.add(new EquippedWeapon(type, type.create(sprites), type.icon(sprites)));
+        weapons.add(new EquippedWeapon(type, type.create(sprites, audio), type.icon(sprites)));
     }
 
     int equippedWeaponCount() {
@@ -104,7 +107,9 @@ final class Player implements Disposable, WorldSprite {
     }
 
     void gainExperience(int amount) {
+        int previousLevel = getLevel();
         experience = Math.min((MAX_LEVEL - 1) * EXPERIENCE_PER_LEVEL, experience + amount);
+        if (getLevel() > previousLevel) audio.play(GameAudio.Cue.LEVEL_UP);
     }
 
     int getLevel() {
@@ -120,7 +125,9 @@ final class Player implements Disposable, WorldSprite {
     }
 
     void takeDamage(int damage) {
+        if (damage <= 0 || health == 0) return;
         health = Math.max(0, health - damage);
+        audio.play(GameAudio.Cue.PLAYER_DAMAGE);
     }
 
     double getX() {

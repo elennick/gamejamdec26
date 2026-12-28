@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import gamejam.audio.GameAudio;
 import gamejam.enemy.Enemy;
 import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
@@ -19,8 +20,8 @@ public final class SpinKnife extends Weapon {
     private int shotsRemaining;
     private float timeUntilShot;
 
-    public SpinKnife(SpriteTextures sprites) {
-        super(BASE_ATTACK_INTERVAL, 2);
+    public SpinKnife(SpriteTextures sprites, GameAudio audio) {
+        super(BASE_ATTACK_INTERVAL, 2, audio);
         blade = WeaponType.SPIN_KNIFE.icon(sprites);
     }
 
@@ -74,6 +75,7 @@ public final class SpinKnife extends Weapon {
             distance > 0 ? dx / distance : facing.x, distance > 0 ? dy / distance : facing.y);
         projectile.update(elapsed);
         projectiles.add(projectile);
+        play(GameAudio.Cue.KNIFE_THROW);
     }
 
     @Override

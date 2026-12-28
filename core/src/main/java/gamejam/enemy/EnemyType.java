@@ -4,17 +4,19 @@ import com.badlogic.gdx.physics.box2d.World;
 import gamejam.util.SpriteTextures;
 
 public enum EnemyType {
-    SPIDER(Spider.class, Spider.WALK_SPEED, Spider::new),
-    DEVIL(Devil.class, Devil.WALK_SPEED, Devil::new),
-    ENT(Ent.class, Ent.WALK_SPEED, Ent::new);
+    SPIDER(Spider.class, Spider.WALK_SPEED, Spider.SCALE, Spider::new),
+    DEVIL(Devil.class, Devil.WALK_SPEED, Devil.SCALE, Devil::new),
+    ENT(Ent.class, Ent.WALK_SPEED, Ent.SCALE, Ent::new);
 
     public final float speed;
+    public final float hitboxSize;
     private final Class<? extends Enemy> enemyClass;
     private final Factory factory;
 
-    EnemyType(Class<? extends Enemy> enemyClass, float speed, Factory factory) {
+    EnemyType(Class<? extends Enemy> enemyClass, float speed, float scale, Factory factory) {
         this.enemyClass = enemyClass;
         this.speed = speed;
+        hitboxSize = Enemy.BASE_HITBOX_SIZE * scale;
         this.factory = factory;
     }
 

@@ -7,10 +7,10 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Disposable;
-import gamejam.pickups.WeaponPickup;
 
 final class Hud implements Disposable {
     private static final float MARGIN = 12f;
+    private static final float WEAPON_ICON_SIZE = 20f;
     private static final float ICON_GAP = 4f;
     private static final float METER_HEIGHT = 22f;
     private static final Color PANEL = new Color(0.07f, 0.09f, 0.07f, 0.87f);
@@ -69,7 +69,7 @@ final class Hud implements Disposable {
     }
 
     private float drawWeaponIcons(SpriteBatch batch, float width, float height, Player player) {
-        float size = WeaponPickup.ICON_SIZE;
+        float size = WEAPON_ICON_SIZE;
         float stride = size + ICON_GAP;
         int count = player.equippedWeaponCount();
         int columns = Math.max(1, (int) ((width / 2f - MARGIN) / stride));
