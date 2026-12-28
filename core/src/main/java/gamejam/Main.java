@@ -32,7 +32,7 @@ public class Main extends ApplicationAdapter {
         float height = viewport.getWorldHeight();
         if (width <= 0 || height <= 0) return;
         if (!started) {
-            world.spawnStartingSpiders(player.getX(), player.getY(), width, height);
+            world.spawnStartingEnemies(player.getX(), player.getY(), width, height);
             started = true;
         }
 
