@@ -5,13 +5,21 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
 import com.badlogic.gdx.physics.box2d.World;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
+import gamejam.enemy.Enemy;
 import gamejam.physics.Collision;
+import gamejam.terrain.Terrain;
+import gamejam.util.SpriteTextures;
 import gamejam.util.WorldSprite;
+import gamejam.weapons.SlashingSword;
+import gamejam.weapons.SpinKnife;
+import gamejam.weapons.Weapon;
 
 import static gamejam.physics.Collision.PIXELS_PER_METER;
 
@@ -21,11 +29,14 @@ final class Player implements Disposable, WorldSprite {
     private static final float WALK_SPEED = 180f;
 
     private final Vector2 direction = new Vector2();
+    private final Vector2 facing = new Vector2(1, 0);
+    private final Weapon[] weapons;
     private final Texture sprite;
     private final Body body;
     private boolean facingLeft;
 
-    Player(World physics) {
+    Player(World physics, SpriteTextures sprites) {
+        weapons = new Weapon[] {new SpinKnife(sprites), new SlashingSword(sprites)};
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, 0, 0,
             HITBOX_SIZE, HITBOX_SIZE, Collision.PLAYER, Collision.TERRAIN);
         sprite = new Texture("knight.png");
@@ -50,11 +61,25 @@ final class Player implements Disposable, WorldSprite {
         }
 
         if (direction.x != 0) facingLeft = direction.x < 0;
+        if (!direction.isZero()) facing.set(direction).nor();
         direction.nor().scl(WALK_SPEED / PIXELS_PER_METER);
     }
 
     void applyMovement() {
         body.setLinearVelocity(direction);
+    }
+
+    void updateWeapons(float deltaTime, Array<Enemy> enemies, Array<Terrain> terrain, Rectangle view) {
+        for (Weapon weapon : weapons) {
+            weapon.update(deltaTime, getX(), getY(), facing, enemies);
+            weapon.applyHits(enemies, terrain, view);
+        }
+    }
+
+    void drawWeapons(SpriteBatch batch, double viewLeft, double viewBottom) {
+        for (Weapon weapon : weapons) {
+            weapon.draw(batch, viewLeft, viewBottom);
+        }
     }
 
     double getX() {

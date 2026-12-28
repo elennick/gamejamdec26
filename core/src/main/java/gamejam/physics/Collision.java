@@ -34,4 +34,25 @@ public final class Collision {
         box.dispose();
         return body;
     }
+
+    public static double boxHitTime(double fromX, double fromY, double toX, double toY,
+                                    double centerX, double centerY, double halfWidth, double halfHeight) {
+        double offsetX = fromX - centerX;
+        double offsetY = fromY - centerY;
+        double dx = toX - fromX;
+        double dy = toY - fromY;
+        if ((dx == 0 && Math.abs(offsetX) > halfWidth) || (dy == 0 && Math.abs(offsetY) > halfHeight)) {
+            return Double.POSITIVE_INFINITY;
+        }
+
+        // Intersect the segment's entry and exit intervals on the two box axes.
+        double entry = Math.max(0, Math.max(axisTime(-halfWidth, offsetX, dx), axisTime(-halfHeight, offsetY, dy)));
+        double exit = Math.min(1, Math.min(axisTime(halfWidth, offsetX, dx), axisTime(halfHeight, offsetY, dy)));
+        return entry <= exit ? entry : Double.POSITIVE_INFINITY;
+    }
+
+    private static double axisTime(double edge, double offset, double travel) {
+        if (travel == 0) return edge < 0 ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+        return (edge - Math.signum(travel) * offset) / Math.abs(travel);
+    }
 }

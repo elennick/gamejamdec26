@@ -41,7 +41,7 @@ public class Main extends ApplicationAdapter {
 
         float deltaTime = Gdx.graphics.getDeltaTime();
         player.updateInput(width, height);
-        world.update(Math.min(deltaTime, 0.05f), player);
+        world.update(Math.min(deltaTime, 0.05f), player, width, height);
 
         ScreenUtils.clear(0, 0, 0, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);

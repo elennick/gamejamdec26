@@ -6,7 +6,7 @@ import gamejam.util.SpriteTextures;
 public final class FruitCart extends Terrain {
     public FruitCart(SpriteTextures sprites, World physics, double x, double y) {
         super(x, y);
-        initialize(sprites, physics);
+        initialize(sprites, physics, 1.25f);
     }
 
     @Override

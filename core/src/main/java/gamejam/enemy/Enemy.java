@@ -3,6 +3,8 @@ package gamejam.enemy;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Intersector;
+import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.physics.box2d.Body;
 import com.badlogic.gdx.physics.box2d.BodyDef;
@@ -18,13 +20,27 @@ public abstract class Enemy implements WorldSprite {
     private static final float SIZE = 48f;
     public static final float HITBOX_SIZE = 36f;
     private static final float STOP_DISTANCE = 24f;
+    private static final float HIT_HALF_SIZE = HITBOX_SIZE / 2f;
+    private static final float HIT_FLASH_DURATION = 0.2f;
+    private static final float HIT_FLASH_INTERVAL = 0.02f;
 
+    private final Polygon hitbox = new Polygon(new float[] {
+        -HIT_HALF_SIZE, -HIT_HALF_SIZE,
+        HIT_HALF_SIZE, -HIT_HALF_SIZE,
+        HIT_HALF_SIZE, HIT_HALF_SIZE,
+        -HIT_HALF_SIZE, HIT_HALF_SIZE
+    });
+    private final World physics;
     private Texture sprite;
     private final Body body;
     private final float walkSpeed;
+    private int health;
+    private float hitFlashAge = HIT_FLASH_DURATION;
 
-    protected Enemy(World physics, double x, double y, float walkSpeed) {
+    protected Enemy(World physics, double x, double y, float walkSpeed, int health) {
         this.walkSpeed = walkSpeed;
+        this.health = health;
+        this.physics = physics;
 
         body = Collision.createBox(physics, BodyDef.BodyType.DynamicBody, x, y,
             HITBOX_SIZE, HITBOX_SIZE, Collision.ENEMY, (short) (Collision.ENEMY | Collision.TERRAIN));
@@ -51,16 +67,50 @@ public abstract class Enemy implements WorldSprite {
         body.setLinearVelocity((float) (dx / distance * speed), (float) (dy / distance * speed));
     }
 
+    public final boolean overlaps(Polygon attack) {
+        Vector2 position = body.getPosition();
+        hitbox.setPosition(position.x * PIXELS_PER_METER, position.y * PIXELS_PER_METER);
+        return Intersector.overlapConvexPolygons(attack, hitbox);
+    }
+
+    public final void takeDamage(int damage) {
+        health = Math.max(0, health - damage);
+        hitFlashAge = damage > 0 && health > 0 ? 0f : HIT_FLASH_DURATION;
+    }
+
+    public final void updateHitFlash(float deltaTime) {
+        hitFlashAge = Math.min(hitFlashAge + deltaTime, HIT_FLASH_DURATION);
+    }
+
+    public final boolean isHitFlashVisible() {
+        return hitFlashAge < HIT_FLASH_DURATION && (int) (hitFlashAge / HIT_FLASH_INTERVAL) % 2 == 0;
+    }
+
+    public final boolean isDead() {
+        return health == 0;
+    }
+
+    public final void destroy() {
+        physics.destroyBody(body);
+    }
+
+    public final double getX() {
+        return body.getPosition().x * (double) PIXELS_PER_METER;
+    }
+
+    public final double getY() {
+        return body.getPosition().y * (double) PIXELS_PER_METER;
+    }
+
     @Override
     public final double getFeetY() {
-        return body.getPosition().y * (double) PIXELS_PER_METER - SIZE / 2f;
+        return getY() - SIZE / 2f;
     }
 
     @Override
     public final void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
         batch.setColor(Color.WHITE);
-        double x = body.getPosition().x * (double) PIXELS_PER_METER;
-        batch.draw(sprite, (float) (x - viewLeft) - SIZE / 2f,
+        batch.draw(sprite, (float) (getX() - viewLeft) - SIZE / 2f,
             (float) (getFeetY() - viewBottom), SIZE, SIZE);
     }
 }

@@ -6,7 +6,7 @@ import gamejam.util.SpriteTextures;
 public final class Tavern extends Terrain {
     public Tavern(SpriteTextures sprites, World physics, double x, double y) {
         super(x, y);
-        initialize(sprites, physics);
+        initialize(sprites, physics, 1.5f);
     }
 
     @Override

@@ -15,6 +15,8 @@ public abstract class Terrain implements WorldSprite {
     private Texture sprite;
     private final double x;
     private final double y;
+    private float width;
+    private float height;
     private float hitboxWidth;
     private float hitboxHeight;
 
@@ -25,10 +27,12 @@ public abstract class Terrain implements WorldSprite {
 
     protected abstract String getSpriteFile();
 
-    protected final void initialize(SpriteTextures sprites, World physics) {
+    protected final void initialize(SpriteTextures sprites, World physics, float scale) {
         sprite = sprites.get(getSpriteFile());
-        hitboxWidth = sprite.getWidth() - 2 * HITBOX_INSET;
-        hitboxHeight = sprite.getHeight() - 2 * HITBOX_INSET;
+        width = sprite.getWidth() * scale;
+        height = sprite.getHeight() * scale;
+        hitboxWidth = (sprite.getWidth() - 2 * HITBOX_INSET) * scale;
+        hitboxHeight = (sprite.getHeight() - 2 * HITBOX_INSET) * scale;
         Collision.createBox(physics, BodyDef.BodyType.StaticBody, x, y, hitboxWidth, hitboxHeight,
             Collision.TERRAIN, (short) (Collision.PLAYER | Collision.ENEMY));
     }
@@ -38,15 +42,20 @@ public abstract class Terrain implements WorldSprite {
             && Math.abs(centerY - y) < (hitboxHeight + size) / 2f;
     }
 
+    public final double hitTime(double fromX, double fromY, double toX, double toY, float padding) {
+        return Collision.boxHitTime(fromX, fromY, toX, toY, x, y,
+            hitboxWidth / 2f + padding, hitboxHeight / 2f + padding);
+    }
+
     @Override
     public double getFeetY() {
-        return y - sprite.getHeight() / 2f;
+        return y - height / 2f;
     }
 
     @Override
     public void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
         batch.setColor(Color.WHITE);
-        batch.draw(sprite, (float) (x - viewLeft) - sprite.getWidth() / 2f,
-            (float) (getFeetY() - viewBottom));
+        batch.draw(sprite, (float) (x - viewLeft) - width / 2f,
+            (float) (getFeetY() - viewBottom), width, height);
     }
 }
