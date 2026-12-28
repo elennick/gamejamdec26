@@ -1,7 +1,22 @@
 # Game Jam 26
 
-Desktop-only Java starter based on the official libGDX Gdx-Liftoff template.
-The game starts with a window that draws the bundled libGDX logo.
+Web-first libGDX survivorlike prototype. Hold the arrow keys to walk, or touch and
+hold in the direction you want to go. The knight stays centered while the ground
+scrolls, and the canvas follows the browser or embed size.
+
+## Browser preview and itch.io
+
+```sh
+./gradlew :html:distZip
+python3 -m http.server 8080 --bind 127.0.0.1 --directory html/build/dist
+```
+
+Open [localhost:8080](http://localhost:8080). After making changes, run
+`./gradlew :html:dist` and reload the page.
+
+Upload `html/build/gamejam-web.zip` as a playable HTML game on itch.io.
+The ZIP contains `index.html` at its root. Set the embed dimensions on itch.io
+to choose the initial play area.
 
 ## IntelliJ IDEA
 
@@ -13,7 +28,7 @@ If needed, add a local JDK 26 or download one from the SDK picker.
 After Gradle sync, select the **Run Game** configuration. The Gradle task
 includes the JVM flags required for LWJGL3 on macOS.
 
-## Terminal
+## Desktop development
 
 Set `JAVA_HOME` to your JDK 26 installation, then run:
 

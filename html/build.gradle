@@ -1,0 +1,63 @@
+configurations {
+    gwtCompiler
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-gwt:$gdxVersion"
+
+    gwtCompiler 'org.gwtproject:gwt-dev:2.11.0'
+    gwtCompiler "com.badlogicgames.gdx:gdx:$gdxVersion:sources"
+    gwtCompiler "com.badlogicgames.gdx:gdx-backend-gwt:$gdxVersion:sources"
+    gwtCompiler "com.badlogicgames.gdx:gdx-box2d-gwt:$gdxVersion"
+    gwtCompiler "com.badlogicgames.gdx:gdx-box2d-gwt:$gdxVersion:sources"
+}
+
+def webAssets = layout.buildDirectory.dir('gwt-assets')
+def generatedAssets = layout.buildDirectory.dir('gwt-generated/assets')
+def compiledWeb = layout.buildDirectory.dir('gwt-output')
+def webDist = layout.buildDirectory.dir('dist')
+def coreSources = project(':core').file('src/main/java')
+
+tasks.register('stageWebAssets', Sync) {
+    from(rootProject.file('assets')) {
+        exclude '**/*.aseprite', '**/.DS_Store'
+    }
+    into webAssets
+}
+
+tasks.register('compileGwt', JavaExec) {
+    dependsOn tasks.named('stageWebAssets'), tasks.named('classes')
+    classpath = configurations.gwtCompiler + sourceSets.main.runtimeClasspath +
+        files('src/main/java', coreSources)
+    mainClass = 'com.google.gwt.dev.Compiler'
+    maxHeapSize = '1g'
+    args '-strict', '-sourceLevel', '11', '-localWorkers', '2',
+        '-war', compiledWeb.get().asFile, 'gamejam.Browser'
+
+    inputs.files('src/main/java', coreSources, webAssets)
+    outputs.dirs(compiledWeb, generatedAssets)
+
+    doFirst {
+        delete compiledWeb, generatedAssets
+    }
+}
+
+tasks.register('dist', Sync) {
+    dependsOn tasks.named('compileGwt')
+    from(compiledWeb) {
+        exclude 'WEB-INF/**'
+    }
+    from(generatedAssets) {
+        into 'assets'
+    }
+    from('webapp')
+    into webDist
+}
+
+tasks.register('distZip', Zip) {
+    dependsOn tasks.named('dist')
+    from webDist
+    archiveFileName = 'gamejam-web.zip'
+    destinationDirectory = layout.buildDirectory
+}

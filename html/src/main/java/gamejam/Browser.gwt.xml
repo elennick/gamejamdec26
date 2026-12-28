@@ -1,0 +1,10 @@
+<module rename-to="game">
+    <inherits name="com.badlogic.gdx.backends.gdx_backends_gwt" />
+    <inherits name="com.badlogic.gdx.physics.box2d.box2d-gwt" />
+    <source path="" />
+    <entry-point class="gamejam.gwt.BrowserLauncher" />
+    <set-configuration-property name="gdx.assetpath" value="build/gwt-assets" />
+    <set-configuration-property name="gdx.assetoutputpath" value="build/gwt-generated" />
+    <set-configuration-property name="xsiframe.failIfScriptTag" value="FALSE" />
+    <collapse-property name="user.agent" values="*" />
+</module>

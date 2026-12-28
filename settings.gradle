@@ -3,4 +3,4 @@ plugins {
 }
 
 rootProject.name = 'gamejamdec26'
-include 'core', 'lwjgl3'
+include 'core', 'lwjgl3', 'html'

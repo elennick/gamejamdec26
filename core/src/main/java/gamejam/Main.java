@@ -1,32 +1,56 @@
 package gamejam;
 
 import com.badlogic.gdx.ApplicationAdapter;
-import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-/** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
+/** Coordinates the shared game lifecycle and frame rendering. */
 public class Main extends ApplicationAdapter {
+    private final ScreenViewport viewport = new ScreenViewport();
     private SpriteBatch batch;
-    private Texture image;
+    private Player player;
+    private World world;
+    private boolean started;
 
     @Override
     public void create() {
         batch = new SpriteBatch();
-        image = new Texture("libgdx.png");
+        player = new Player();
+        world = new World();
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        viewport.update(width, height, true);
     }
 
     @Override
     public void render() {
-        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
+        float width = viewport.getWorldWidth();
+        float height = viewport.getWorldHeight();
+        if (width <= 0 || height <= 0) return;
+        if (!started) {
+            world.spawnStartingSpiders(player.getX(), player.getY(), width, height);
+            started = true;
+        }
+
+        float deltaTime = Gdx.graphics.getDeltaTime();
+        player.update(deltaTime, width, height);
+        world.update(Math.min(deltaTime, 0.05f), player);
+
+        ScreenUtils.clear(0, 0, 0, 1);
+        batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
-        batch.draw(image, 140, 210);
+        world.draw(batch, player, width, height);
         batch.end();
     }
 
     @Override
     public void dispose() {
         batch.dispose();
-        image.dispose();
+        player.dispose();
+        world.dispose();
     }
 }
