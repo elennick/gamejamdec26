@@ -16,12 +16,15 @@ final class Hud implements Disposable {
     private static final Color PANEL = new Color(0.07f, 0.09f, 0.07f, 0.87f);
     private static final Color EXPERIENCE_FILL = new Color(0.14f, 0.37f, 0.64f, 1f);
     private static final Color HEALTH_FILL = new Color(0.65f, 0.14f, 0.15f, 1f);
+    private static final Color GAME_OVER_SHADE = new Color(0f, 0f, 0f, 0.7f);
+    private static final Color LEVEL_UP_GOLD = Color.valueOf("ffe278");
 
     private final Texture pixel;
     private final BitmapFont font = new BitmapFont();
     private final GlyphLayout timer = new GlyphLayout();
     private final GlyphLayout healthText = new GlyphLayout();
     private final GlyphLayout levelText = new GlyphLayout();
+    private final GlyphLayout notice = new GlyphLayout();
     private int shownLevel = -1;
     private long shownSeconds = -1;
     private int shownHealth = -1;
@@ -66,6 +69,28 @@ final class Hud implements Disposable {
         batch.setColor(Color.WHITE);
         font.draw(batch, timer, width - MARGIN - timer.width - 8f,
             timerBottom + (METER_HEIGHT + timer.height) / 2f);
+
+        if (player.isDead()) {
+            batch.setColor(GAME_OVER_SHADE);
+            batch.draw(pixel, 0, 0, width, height);
+            drawNotice(batch, "GAME OVER", width / 2f, height / 2f, 3f, Color.WHITE);
+        } else if (player.hasLevelUpNotice()) {
+            Color color = player.levelUpNoticeIsWhite() ? Color.WHITE : LEVEL_UP_GOLD;
+            drawNotice(batch, "LEVEL UP!", width / 2f, height / 2f + 52f, 1.35f, color);
+        }
+    }
+
+    private void drawNotice(SpriteBatch batch, String text, float centerX, float centerY, float scale, Color color) {
+        font.getData().setScale(scale);
+        font.setColor(color);
+        notice.setText(font, text);
+        batch.setColor(PANEL);
+        batch.draw(pixel, centerX - notice.width / 2f - 8f, centerY - notice.height / 2f - 5f,
+            notice.width + 16f, notice.height + 10f);
+        batch.setColor(Color.WHITE);
+        font.draw(batch, notice, centerX - notice.width / 2f, centerY + notice.height / 2f);
+        font.setColor(Color.WHITE);
+        font.getData().setScale(1f);
     }
 
     private float drawWeaponIcons(SpriteBatch batch, float width, float height, Player player) {

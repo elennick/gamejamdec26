@@ -42,6 +42,10 @@ public final class GameAudio implements Disposable {
         started = true;
     }
 
+    public void stopMusic() {
+        if (started) music.stop();
+    }
+
     public void play(Cue cue) {
         if (started) sounds.get(cue).play(cue.volume);
     }

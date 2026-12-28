@@ -1,22 +1,18 @@
 package gamejam.weapons;
 
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import gamejam.audio.GameAudio;
 import gamejam.enemy.Enemy;
-import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
 
-public final class SpinKnife extends Weapon {
+public final class SpinKnife extends ProjectileWeapon {
     private static final float BASE_ATTACK_INTERVAL = 1.5f;
     private static final float COOLDOWN_REDUCTION = 0.2f;
     private static final float SHOT_DELAY = 0.1f;
 
     private final TextureRegion blade;
-    private final Array<KnifeProjectile> projectiles = new Array<>();
     private int shotsRemaining;
     private float timeUntilShot;
 
@@ -32,9 +28,7 @@ public final class SpinKnife extends Weapon {
 
     @Override
     protected void advance(float deltaTime, double ownerX, double ownerY, Vector2 facing, Array<Enemy> enemies) {
-        for (KnifeProjectile projectile : projectiles) {
-            projectile.update(deltaTime);
-        }
+        super.advance(deltaTime, ownerX, ownerY, facing, enemies);
         if (shotsRemaining == 0) return;
         timeUntilShot -= deltaTime;
         // Advance new knives by the portion of this physics tick after their scheduled start.
@@ -73,41 +67,7 @@ public final class SpinKnife extends Weapon {
         double distance = Math.sqrt(nearestDistanceSquared);
         KnifeProjectile projectile = new KnifeProjectile(blade, ownerX, ownerY,
             distance > 0 ? dx / distance : facing.x, distance > 0 ? dy / distance : facing.y);
-        projectile.update(elapsed);
-        projectiles.add(projectile);
+        launch(projectile, elapsed);
         play(GameAudio.Cue.KNIFE_THROW);
-    }
-
-    @Override
-    public void applyHits(Array<Enemy> enemies, Array<Terrain> terrain, Rectangle view) {
-        for (int i = 0; i < projectiles.size;) {
-            KnifeProjectile projectile = projectiles.get(i);
-            Enemy firstHit = null;
-            double earliestHit = Double.POSITIVE_INFINITY;
-            for (Terrain obstacle : terrain) {
-                earliestHit = Math.min(earliestHit, projectile.hitTime(obstacle));
-            }
-            for (Enemy enemy : enemies) {
-                if (enemy.isDead()) continue;
-                double hitTime = projectile.hitTime(enemy);
-                if (hitTime < earliestHit && projectile.visibleAt(view, hitTime)) {
-                    firstHit = enemy;
-                    earliestHit = hitTime;
-                }
-            }
-            if (firstHit != null) hit(firstHit);
-            if (earliestHit <= 1 || !projectile.visibleAt(view, 1)) {
-                projectiles.removeIndex(i);
-            } else {
-                i++;
-            }
-        }
-    }
-
-    @Override
-    public void draw(SpriteBatch batch, double viewLeft, double viewBottom) {
-        for (KnifeProjectile projectile : projectiles) {
-            projectile.draw(batch, viewLeft, viewBottom);
-        }
     }
 }

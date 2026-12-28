@@ -1,7 +1,6 @@
 package gamejam.level;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import gamejam.enemy.EnemyType;
 import gamejam.terrain.TerrainType;
@@ -38,13 +37,13 @@ public abstract class Level {
         public final EnemyType type;
         public final float intervalSeconds;
         public final int maxAlive;
-        public final Array<Vector2> initialPositions;
+        public final int waveSize;
 
-        EnemySpawn(EnemyType type, float intervalSeconds, int maxAlive, Array<Vector2> initialPositions) {
+        EnemySpawn(EnemyType type, float intervalSeconds, int maxAlive, int waveSize) {
             this.type = type;
             this.intervalSeconds = intervalSeconds;
             this.maxAlive = maxAlive;
-            this.initialPositions = initialPositions;
+            this.waveSize = waveSize;
         }
     }
 

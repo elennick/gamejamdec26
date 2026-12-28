@@ -20,7 +20,7 @@ public final class ExperiencePickup {
     }
 
     private static final float SIZE = 9f;
-    private static final float ATTRACT_DISTANCE = 20f;
+    private static final float ATTRACT_DISTANCE = 25f;
     private static final float PULL_SPEED = 320f;
     private final Reward reward;
     private double x;

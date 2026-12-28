@@ -10,6 +10,7 @@ public enum EnemyType {
 
     public final float speed;
     public final float hitboxSize;
+    public final float drawSize;
     private final Class<? extends Enemy> enemyClass;
     private final Factory factory;
 
@@ -17,6 +18,7 @@ public enum EnemyType {
         this.enemyClass = enemyClass;
         this.speed = speed;
         hitboxSize = Enemy.BASE_HITBOX_SIZE * scale;
+        drawSize = Enemy.BASE_SIZE * scale;
         this.factory = factory;
     }
 

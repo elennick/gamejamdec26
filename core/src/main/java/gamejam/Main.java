@@ -21,7 +21,6 @@ public class Main extends ApplicationAdapter {
     private SpriteTextures sprites;
     private Player player;
     private World world;
-    private boolean started;
 
     @Override
     public void create() {
@@ -37,13 +36,13 @@ public class Main extends ApplicationAdapter {
             Gdx.input.setInputProcessor(new InputAdapter() {
                 @Override
                 public boolean keyDown(int keycode) {
-                    audio.start();
+                    if (!player.isDead()) audio.start();
                     return false;
                 }
 
                 @Override
                 public boolean touchUp(int screenX, int screenY, int pointer, int button) {
-                    audio.start();
+                    if (!player.isDead()) audio.start();
                     return false;
                 }
             });
@@ -62,14 +61,12 @@ public class Main extends ApplicationAdapter {
         float width = viewport.getWorldWidth();
         float height = viewport.getWorldHeight();
         if (width <= 0 || height <= 0) return;
-        if (!started) {
-            world.spawnStartingEnemies(player.getX(), player.getY(), width, height);
-            started = true;
+        if (!player.isDead()) {
+            float deltaTime = Gdx.graphics.getDeltaTime();
+            player.updateInput(width, height);
+            world.update(Math.min(deltaTime, 0.05f), player, width, height);
+            if (player.isDead()) audio.stopMusic();
         }
-
-        float deltaTime = Gdx.graphics.getDeltaTime();
-        player.updateInput(width, height);
-        world.update(Math.min(deltaTime, 0.05f), player, width, height);
 
         ScreenUtils.clear(0, 0, 0, 1);
         batch.setProjectionMatrix(viewport.getCamera().combined);

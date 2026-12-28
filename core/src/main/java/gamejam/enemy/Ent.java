@@ -19,4 +19,9 @@ public final class Ent extends Enemy {
     protected String getSpriteFile() {
         return "tree.png";
     }
+
+    @Override
+    public float firstAidDropChance() {
+        return 0.05f;
+    }
 }

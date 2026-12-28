@@ -18,7 +18,7 @@ import gamejam.pickups.ExperiencePickup.Reward;
 import static gamejam.physics.Collision.PIXELS_PER_METER;
 
 public abstract class Enemy implements WorldSprite {
-    private static final float BASE_SIZE = 48f;
+    static final float BASE_SIZE = 48f;
     static final float BASE_HITBOX_SIZE = 36f;
     private static final float STOP_DISTANCE = 24f;
     private static final float HIT_HALF_SIZE = BASE_HITBOX_SIZE / 2f;
@@ -110,6 +110,10 @@ public abstract class Enemy implements WorldSprite {
 
     public final boolean isDead() {
         return health == 0;
+    }
+
+    public float firstAidDropChance() {
+        return 0f;
     }
 
     public final Reward experienceDrop() {

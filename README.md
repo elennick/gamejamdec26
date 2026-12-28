@@ -21,16 +21,17 @@ to choose the initial play area.
 ## Levels
 
 Edit `assets/levels.json` to configure levels. The game starts with the first
-entry in the `levels` array. The level timer controls how long new enemies spawn.
+entry in the `levels` array. Waves continue until the player dies.
 The ground uses lighter and darker shades of `groundColor` (a hex RGB color).
 
-Each enemy type can specify `spawnIntervalSeconds`, a `maxAlive` cap, and
-`initialPositions` as fractions of the starting viewport's half-width and
-half-height. Positive Y is up. `spawnDistanceMultiplier` scales initial and
-recurring spawn distances. Terrain entries use world coordinates in pixels.
+Each enemy type can specify `spawnIntervalSeconds`, `waveSize`, and a
+`maxAlive` cap. Enemies spawn just beyond the current viewport or farther
+away according to `spawnDistanceMultiplier`. Terrain entries use world
+coordinates in pixels, with positive Y pointing up.
 Use `startingWeapons` to list equipped weapon types and `weaponPickups` to
 place weapon types at world coordinates. The current weapon types are
-`slashing_sword` and `spin_knife`.
+`slashing_sword`, `spin_knife`, and `arrow`. The arrow expects a right-facing
+`assets/arrow.png` and uses a placeholder sprite if that file is absent.
 
 ## IntelliJ IDEA
 

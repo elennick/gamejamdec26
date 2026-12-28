@@ -2,7 +2,6 @@ package gamejam.level;
 
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.JsonReader;
@@ -35,21 +34,15 @@ public final class JsonLevel extends Level {
             EnemyType type = EnemyType.valueOf(entry.getString("type").toUpperCase(Locale.ROOT));
             float interval = entry.getFloat("spawnIntervalSeconds", 0f);
             int maxAlive = entry.getInt("maxAlive", Integer.MAX_VALUE);
-            if (!(interval >= 0) || maxAlive < 1) {
-                throw new IllegalArgumentException("Invalid spawn interval or live cap for " + type);
+            int waveSize = entry.getInt("waveSize", 2);
+            if (!(interval >= 0) || maxAlive < 1 || waveSize < 1) {
+                throw new IllegalArgumentException("Invalid spawn interval, wave size, or live cap for " + type);
             }
             for (EnemySpawn spawn : enemySpawns) {
                 if (spawn.type == type) throw new IllegalArgumentException("Duplicate enemy type " + type);
             }
 
-            Array<Vector2> initialPositions = new Array<>();
-            JsonValue positions = entry.get("initialPositions");
-            if (positions != null) {
-                for (JsonValue position : positions) {
-                    initialPositions.add(new Vector2(position.getFloat(0), position.getFloat(1)));
-                }
-            }
-            enemySpawns.add(new EnemySpawn(type, interval, maxAlive, initialPositions));
+            enemySpawns.add(new EnemySpawn(type, interval, maxAlive, waveSize));
         }
 
         for (JsonValue entry : config.require("terrain")) {

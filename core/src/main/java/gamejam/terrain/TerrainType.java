@@ -5,7 +5,8 @@ import gamejam.util.SpriteTextures;
 
 public enum TerrainType {
     FRUIT_CART(FruitCart::new),
-    TAVERN(Tavern::new);
+    TAVERN(Tavern::new),
+    CASTLE(Castle::new);
 
     private final Factory factory;
 

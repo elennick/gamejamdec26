@@ -19,4 +19,9 @@ public final class Devil extends Enemy {
     protected String getSpriteFile() {
         return "devil.png";
     }
+
+    @Override
+    public float firstAidDropChance() {
+        return 0.02f;
+    }
 }

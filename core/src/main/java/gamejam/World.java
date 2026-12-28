@@ -21,6 +21,7 @@ import gamejam.enemy.Enemy;
 import gamejam.enemy.EnemyType;
 import gamejam.level.Level;
 import gamejam.pickups.ExperiencePickup;
+import gamejam.pickups.FirstAidPickup;
 import gamejam.pickups.WeaponPickup;
 import gamejam.terrain.Terrain;
 import gamejam.util.SpriteTextures;
@@ -29,7 +30,7 @@ import gamejam.weapons.WeaponType;
 
 final class World implements Disposable {
     private static final int TILE_SIZE = 48;
-    private static final float SPAWN_INSET = 32f;
+    private static final float SPAWN_MARGIN = 32f;
     private static final int PHYSICS_HZ = 60;
     private static final float PHYSICS_STEP = 1f / PHYSICS_HZ;
     private static final float MIN_SPAWN_TRAVEL_SECONDS = 3.5f;
@@ -40,15 +41,16 @@ final class World implements Disposable {
     private final Color[] groundPalette = new Color[GROUND_SHADES.length];
     private final int[] spawnIntervals;
     private final int[] ticksUntilSpawn;
-    private final int levelTicks;
 
     private final Texture whitePixel;
+    private final Texture firstAidSprite;
     private final ShaderProgram hitFlashShader;
     private final PickupShine pickupShine;
     private final SpriteTextures sprites;
     private final GameAudio audio;
     private final Array<Enemy> enemies = new Array<>();
     private final Array<WeaponPickup> weaponPickups = new Array<>();
+    private final Array<FirstAidPickup> firstAidPickups = new Array<>();
     private final Array<ExperiencePickup> pickups = new Array<>();
     private final Array<EnemyDeath> deaths = new Array<>();
     private final Rectangle view = new Rectangle();
@@ -63,7 +65,6 @@ final class World implements Disposable {
     World(SpriteTextures sprites, Level level, GameAudio audio) {
         this.audio = audio;
         this.level = level;
-        levelTicks = Math.round(level.durationSeconds() * PHYSICS_HZ);
         spawnIntervals = new int[level.enemySpawns().size];
         ticksUntilSpawn = new int[spawnIntervals.length];
         for (int i = 0; i < spawnIntervals.length; i++) {
@@ -78,6 +79,7 @@ final class World implements Disposable {
         }
 
         this.sprites = sprites;
+        firstAidSprite = sprites.get("first-aid.png");
         hitFlashShader = WhiteFlash.createShader();
         pickupShine = level.weaponPickups().size > 0 ? new PickupShine() : null;
         deathAnimation = EnemyDeath.loadAnimation(sprites);
@@ -106,22 +108,6 @@ final class World implements Disposable {
         return player;
     }
 
-    void spawnStartingEnemies(double centerX, double centerY, float width, float height) {
-        float halfWidth = Math.max(0f, width / 2f - SPAWN_INSET) * level.spawnDistanceMultiplier();
-        float halfHeight = Math.max(0f, height / 2f - SPAWN_INSET) * level.spawnDistanceMultiplier();
-        for (Level.EnemySpawn spawn : level.enemySpawns()) {
-            int count = Math.min(spawn.maxAlive, spawn.initialPositions.size);
-            for (int i = 0; i < count; i++) {
-                Vector2 offset = spawn.initialPositions.get(i);
-                double offsetX = offset.x * halfWidth;
-                double offsetY = offset.y * halfHeight;
-                double length = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
-                spawnEnemy(spawn.type, centerX + offsetX, centerY + offsetY,
-                    length > 0 ? offsetX / length : 1, length > 0 ? offsetY / length : 0);
-            }
-        }
-    }
-
     private void spawnEnemy(EnemyType type, double x, double y, double dx, double dy) {
         // Move blocked positions farther out along their spawn direction.
         while (hitsTerrain(x, y, type.hitboxSize)) {
@@ -140,7 +126,8 @@ final class World implements Disposable {
 
     void update(float deltaTime, Player player, float width, float height) {
         physicsTime += deltaTime;
-        while (physicsTime >= PHYSICS_STEP) {
+        while (physicsTime >= PHYSICS_STEP && !player.isDead()) {
+            player.advanceLevelUpNotice(PHYSICS_STEP);
             player.applyMovement();
             for (Enemy enemy : enemies) {
                 enemy.updateHitFlash(PHYSICS_STEP);
@@ -153,9 +140,10 @@ final class World implements Disposable {
             player.updateWeapons(PHYSICS_STEP, enemies, terrain, view);
             removeDefeatedEnemies();
             collectExperience(player);
+            collectFirstAid(player);
             applyContactDamage(player);
             elapsedLevelTicks++;
-            advanceSpawns(player);
+            if (!player.isDead()) advanceSpawns(player, width, height);
             physicsTime -= PHYSICS_STEP;
         }
     }
@@ -174,15 +162,17 @@ final class World implements Disposable {
         }
     }
 
-    private void advanceSpawns(Player player) {
-        if (elapsedLevelTicks >= levelTicks) return;
-
+    private void advanceSpawns(Player player, float width, float height) {
         for (int i = 0; i < spawnIntervals.length; i++) {
             if (spawnIntervals[i] == 0 || --ticksUntilSpawn[i] != 0) continue;
             ticksUntilSpawn[i] = spawnIntervals[i];
             Level.EnemySpawn spawn = level.enemySpawns().get(i);
-            if (spawn.maxAlive == Integer.MAX_VALUE || countEnemies(spawn.type) < spawn.maxAlive) {
-                spawnAwayFromPlayer(spawn.type, player);
+            int count = spawn.waveSize;
+            if (spawn.maxAlive != Integer.MAX_VALUE) {
+                count = Math.min(count, spawn.maxAlive - countEnemies(spawn.type));
+            }
+            for (int enemyIndex = 0; enemyIndex < count; enemyIndex++) {
+                spawnOffscreen(spawn.type, player, width, height);
             }
         }
     }
@@ -195,12 +185,16 @@ final class World implements Disposable {
         return count;
     }
 
-    private void spawnAwayFromPlayer(EnemyType type, Player player) {
+    private void spawnOffscreen(EnemyType type, Player player, float width, float height) {
         float angle = MathUtils.random(MathUtils.PI2);
         double dx = Math.cos(angle);
         double dy = Math.sin(angle);
-        float distance = level.spawnDistanceMultiplier() * type.speed
+        float padding = type.drawSize / 2f + SPAWN_MARGIN;
+        double exitX = (width / 2f + padding) / Math.abs(dx);
+        double exitY = (height / 2f + padding) / Math.abs(dy);
+        float travelDistance = level.spawnDistanceMultiplier() * type.speed
             * MathUtils.random(MIN_SPAWN_TRAVEL_SECONDS, MAX_SPAWN_TRAVEL_SECONDS);
+        double distance = Math.max(travelDistance, Math.min(exitX, exitY));
         spawnEnemy(type, player.getX() + dx * distance, player.getY() + dy * distance, dx, dy);
     }
 
@@ -218,6 +212,10 @@ final class World implements Disposable {
             double y = enemy.getY();
             deaths.add(new EnemyDeath(deathAnimation, x, y));
             pickups.add(new ExperiencePickup(enemy.experienceDrop(), x, y));
+            float dropChance = enemy.firstAidDropChance();
+            if (dropChance > 0 && MathUtils.random() < dropChance) {
+                firstAidPickups.add(new FirstAidPickup(x, y));
+            }
             enemy.destroy();
             enemies.removeIndex(i);
         }
@@ -246,12 +244,26 @@ final class World implements Disposable {
         }
     }
 
+    private void collectFirstAid(Player player) {
+        double x = player.getX();
+        double y = player.getY();
+        for (int i = firstAidPickups.size - 1; i >= 0; i--) {
+            if (firstAidPickups.get(i).overlaps(x, y, Player.HITBOX_SIZE)) {
+                player.heal(FirstAidPickup.HEAL_AMOUNT);
+                firstAidPickups.removeIndex(i);
+            }
+        }
+    }
+
     void draw(SpriteBatch batch, Player player, float width, float height) {
         double left = player.getX() - width / 2f;
         double bottom = player.getY() - height / 2f;
         drawGround(batch, left, bottom, width, height);
         for (ExperiencePickup pickup : pickups) {
             pickup.draw(batch, whitePixel, left, bottom);
+        }
+        for (FirstAidPickup pickup : firstAidPickups) {
+            pickup.draw(batch, firstAidSprite, left, bottom);
         }
         float elapsed = elapsedLevelTicks / (float) PHYSICS_HZ;
         for (WeaponPickup pickup : weaponPickups) {

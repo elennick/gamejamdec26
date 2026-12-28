@@ -6,37 +6,34 @@
       "spawnDistanceMultiplier": 3,
       "startingWeapons": ["slashing_sword"],
       "weaponPickups": [
-        {"type": "spin_knife", "x": 0, "y": 105}
+        {"type": "spin_knife", "x": 0, "y": 105},
+        {"type": "arrow", "x": 135, "y": 20}
       ],
       "enemies": [
-        {
-          "type": "spider",
-          "spawnIntervalSeconds": 2.5,
-          "initialPositions": [[-0.55, 1], [0.55, -1], [-1, 0]]
-        },
-        {
-          "type": "devil",
-          "spawnIntervalSeconds": 5,
-          "initialPositions": [[0, 1], [-0.55, -1], [1, 0.45]]
-        },
-        {
-          "type": "ent",
-          "spawnIntervalSeconds": 5,
-          "maxAlive": 5,
-          "initialPositions": [[0.55, 1], [0, -1], [1, -0.45]]
-        }
+        {"type": "spider", "spawnIntervalSeconds": 2.5, "waveSize": 2},
+        {"type": "devil", "spawnIntervalSeconds": 5, "waveSize": 2},
+        {"type": "ent", "spawnIntervalSeconds": 5, "waveSize": 2, "maxAlive": 5}
       ],
       "terrain": [
-        {"type": "fruit_cart", "x": 0, "y": 180},
-        {"type": "fruit_cart", "x": 290, "y": -140},
-        {"type": "fruit_cart", "x": -375, "y": 175},
-        {"type": "fruit_cart", "x": 20, "y": 540},
-        {"type": "fruit_cart", "x": -460, "y": -290},
-        {"type": "tavern", "x": 240, "y": 155},
-        {"type": "tavern", "x": -230, "y": -170},
-        {"type": "tavern", "x": 40, "y": -370},
-        {"type": "tavern", "x": -240, "y": 420},
-        {"type": "tavern", "x": 490, "y": 300}
+        {"type": "fruit_cart", "x": 0, "y": 215},
+        {"type": "fruit_cart", "x": 380, "y": -190},
+        {"type": "fruit_cart", "x": -500, "y": 230},
+        {"type": "fruit_cart", "x": 30, "y": 700},
+        {"type": "fruit_cart", "x": -610, "y": -380},
+        {"type": "fruit_cart", "x": 750, "y": 55},
+        {"type": "fruit_cart", "x": -165, "y": -690},
+        {"type": "fruit_cart", "x": 480, "y": 710},
+        {"type": "fruit_cart", "x": -800, "y": 505},
+        {"type": "tavern", "x": 320, "y": 220},
+        {"type": "tavern", "x": -305, "y": -230},
+        {"type": "tavern", "x": 55, "y": -480},
+        {"type": "tavern", "x": -320, "y": 555},
+        {"type": "tavern", "x": 655, "y": 390},
+        {"type": "tavern", "x": 430, "y": -590},
+        {"type": "tavern", "x": -830, "y": -105},
+        {"type": "tavern", "x": 130, "y": 980},
+        {"type": "tavern", "x": 830, "y": -390},
+        {"type": "castle", "x": -245, "y": 235}
       ]
     }
   ]

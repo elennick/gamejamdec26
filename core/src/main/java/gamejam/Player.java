@@ -30,6 +30,8 @@ final class Player implements Disposable, WorldSprite {
     static final int EXPERIENCE_PER_LEVEL = 50;
     static final int MAX_LEVEL = 10;
     static final float HITBOX_SIZE = 44f;
+    private static final float LEVEL_UP_NOTICE_SECONDS = 1.2f;
+    private static final float LEVEL_UP_FLASH_INTERVAL = 0.12f;
     private static final float WALK_SPEED = 185f;
 
     private final Vector2 direction = new Vector2();
@@ -42,6 +44,7 @@ final class Player implements Disposable, WorldSprite {
     private boolean facingLeft;
     private int health = MAX_HEALTH;
     private int experience;
+    private float levelUpNoticeTime;
 
     Player(World physics, SpriteTextures sprites, GameAudio audio) {
         this.audio = audio;
@@ -109,7 +112,10 @@ final class Player implements Disposable, WorldSprite {
     void gainExperience(int amount) {
         int previousLevel = getLevel();
         experience = Math.min((MAX_LEVEL - 1) * EXPERIENCE_PER_LEVEL, experience + amount);
-        if (getLevel() > previousLevel) audio.play(GameAudio.Cue.LEVEL_UP);
+        if (getLevel() > previousLevel) {
+            levelUpNoticeTime = LEVEL_UP_NOTICE_SECONDS;
+            audio.play(GameAudio.Cue.LEVEL_UP);
+        }
     }
 
     int getLevel() {
@@ -120,8 +126,28 @@ final class Player implements Disposable, WorldSprite {
         return getLevel() == MAX_LEVEL ? EXPERIENCE_PER_LEVEL : experience % EXPERIENCE_PER_LEVEL;
     }
 
+    void advanceLevelUpNotice(float deltaTime) {
+        levelUpNoticeTime = Math.max(0f, levelUpNoticeTime - deltaTime);
+    }
+
+    boolean hasLevelUpNotice() {
+        return levelUpNoticeTime > 0f;
+    }
+
+    boolean levelUpNoticeIsWhite() {
+        return (int) ((LEVEL_UP_NOTICE_SECONDS - levelUpNoticeTime) / LEVEL_UP_FLASH_INTERVAL) % 2 == 0;
+    }
+
+    boolean isDead() {
+        return health == 0;
+    }
+
     int getHealth() {
         return health;
+    }
+
+    void heal(int amount) {
+        health = Math.min(MAX_HEALTH, health + amount);
     }
 
     void takeDamage(int damage) {
