@@ -60,8 +60,7 @@ final class Hud implements Disposable {
         drawMeter(batch, topMeterBottom, meterWidth, health / (float) Player.MAX_HEALTH,
             HEALTH_FILL, healthText);
         drawMeter(batch, topMeterBottom - METER_HEIGHT - 4f, meterWidth,
-            player.experienceTowardNextLevel() / (float) Player.EXPERIENCE_PER_LEVEL,
-            EXPERIENCE_FILL, levelText);
+            player.experienceProgress(), EXPERIENCE_FILL, levelText);
 
         float timerBottom = drawWeaponIcons(batch, width, height, player) - ICON_GAP - METER_HEIGHT;
         batch.setColor(PANEL);

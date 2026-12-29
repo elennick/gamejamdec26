@@ -6,15 +6,13 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public final class ExperiencePickup {
     public enum Reward {
-        GRAY(1, "bac0c4"),
-        BLUE(2, "49aaff"),
-        GREEN(5, "a4ff43");
+        GRAY("bac0c4"),
+        BLUE("49aaff"),
+        GREEN("a4ff43");
 
-        public final int experience;
         private final Color color;
 
-        Reward(int experience, String color) {
-            this.experience = experience;
+        Reward(String color) {
             this.color = Color.valueOf(color);
         }
     }
@@ -31,10 +29,6 @@ public final class ExperiencePickup {
         this.reward = reward;
         this.x = x;
         this.y = y;
-    }
-
-    public int experience() {
-        return reward.experience;
     }
 
     public boolean pullToward(double playerX, double playerY, float playerHitboxSize, float deltaTime) {

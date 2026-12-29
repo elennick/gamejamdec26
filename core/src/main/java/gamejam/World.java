@@ -35,6 +35,8 @@ final class World implements Disposable {
     private static final float PHYSICS_STEP = 1f / PHYSICS_HZ;
     private static final float MIN_SPAWN_TRAVEL_SECONDS = 3.5f;
     private static final float MAX_SPAWN_TRAVEL_SECONDS = 4.5f;
+    private static final double SPAWN_RATE_MULTIPLIER_PER_LEVEL = 1.20;
+    private static final float SPIDER_WAVE_MULTIPLIER_PER_LEVEL = 1.5f;
     private static final float[] GROUND_SHADES = {0.96f, 1f, 1.05f, 0.91f, 1.12f, 0.97f};
 
     private final Level level;
@@ -165,9 +167,16 @@ final class World implements Disposable {
     private void advanceSpawns(Player player, float width, float height) {
         for (int i = 0; i < spawnIntervals.length; i++) {
             if (spawnIntervals[i] == 0 || --ticksUntilSpawn[i] != 0) continue;
-            ticksUntilSpawn[i] = spawnIntervals[i];
+            int playerLevel = player.getLevel();
+            double spawnRateMultiplier = Math.pow(SPAWN_RATE_MULTIPLIER_PER_LEVEL, playerLevel - 1);
+            ticksUntilSpawn[i] = Math.max(1, (int) Math.round(spawnIntervals[i] / spawnRateMultiplier));
             Level.EnemySpawn spawn = level.enemySpawns().get(i);
             int count = spawn.waveSize;
+            if (spawn.type == EnemyType.SPIDER) {
+                for (int previousLevel = 1; previousLevel < playerLevel; previousLevel++) {
+                    count = Math.round(count * SPIDER_WAVE_MULTIPLIER_PER_LEVEL);
+                }
+            }
             if (spawn.maxAlive != Integer.MAX_VALUE) {
                 count = Math.min(count, spawn.maxAlive - countEnemies(spawn.type));
             }
@@ -238,7 +247,7 @@ final class World implements Disposable {
         for (int i = pickups.size - 1; i >= 0; i--) {
             ExperiencePickup pickup = pickups.get(i);
             if (pickup.pullToward(x, y, Player.HITBOX_SIZE, PHYSICS_STEP)) {
-                player.gainExperience(pickup.experience());
+                player.collectExperiencePickup();
                 pickups.removeIndex(i);
             }
         }

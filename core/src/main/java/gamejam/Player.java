@@ -27,7 +27,7 @@ import static gamejam.physics.Collision.PIXELS_PER_METER;
 final class Player implements Disposable, WorldSprite {
     private static final int SIZE = 64;
     static final int MAX_HEALTH = 100;
-    static final int EXPERIENCE_PER_LEVEL = 50;
+    private static final int FIRST_LEVEL_PICKUPS = 5;
     static final int MAX_LEVEL = 10;
     static final float HITBOX_SIZE = 44f;
     private static final float LEVEL_UP_NOTICE_SECONDS = 1.2f;
@@ -43,7 +43,9 @@ final class Player implements Disposable, WorldSprite {
     private final Body body;
     private boolean facingLeft;
     private int health = MAX_HEALTH;
-    private int experience;
+    private int level = 1;
+    private int experiencePickups;
+    private int pickupsNeeded = FIRST_LEVEL_PICKUPS;
     private float levelUpNoticeTime;
 
     Player(World physics, SpriteTextures sprites, GameAudio audio) {
@@ -109,21 +111,22 @@ final class Player implements Disposable, WorldSprite {
         }
     }
 
-    void gainExperience(int amount) {
-        int previousLevel = getLevel();
-        experience = Math.min((MAX_LEVEL - 1) * EXPERIENCE_PER_LEVEL, experience + amount);
-        if (getLevel() > previousLevel) {
-            levelUpNoticeTime = LEVEL_UP_NOTICE_SECONDS;
-            audio.play(GameAudio.Cue.LEVEL_UP);
-        }
+    void collectExperiencePickup() {
+        if (level == MAX_LEVEL || ++experiencePickups < pickupsNeeded) return;
+
+        level++;
+        experiencePickups = 0;
+        pickupsNeeded *= 2;
+        levelUpNoticeTime = LEVEL_UP_NOTICE_SECONDS;
+        audio.play(GameAudio.Cue.LEVEL_UP);
     }
 
     int getLevel() {
-        return 1 + experience / EXPERIENCE_PER_LEVEL;
+        return level;
     }
 
-    int experienceTowardNextLevel() {
-        return getLevel() == MAX_LEVEL ? EXPERIENCE_PER_LEVEL : experience % EXPERIENCE_PER_LEVEL;
+    float experienceProgress() {
+        return level == MAX_LEVEL ? 1f : experiencePickups / (float) pickupsNeeded;
     }
 
     void advanceLevelUpNotice(float deltaTime) {
